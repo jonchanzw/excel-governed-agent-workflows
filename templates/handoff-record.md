@@ -6,8 +6,16 @@ Appended to the `Handoff` tab at **phase end**. The next phase starts as a new s
 RunID | CheckpointID | CheckpointType=HANDOFF | FromPhase | ToPhase | CreatedAt
 CompletedCount | BatchRange {a–b}
 PendingCount + ItemIDs sized to headroom; if truncated "+N more, see Tracker Status=Ready, BatchNo>{b}"
-Anomalies: {anything the next phase must know; if none, "none"}
+Anomalies: {anything the next phase must know, including Layer 3 additions/repairs under Profile C; if none, "none"}
 DecisionRequired: {none | description + required input}
+```
+
+**Final Handoff only — append (RUN-8):**
+```
+GoalMet: {yes/no against DoneDefinition} | ExceptionTotal | DecisionsMade
+ExceptionRegister (one line per open escalated item):
+ItemID | Trigger | Gap | CurrentState | RollbackPath (per RUN-6 state manifest)
+AcceptanceRequested: clear or roll back each open escalation, then accept
 ```
 
 ## Filled example

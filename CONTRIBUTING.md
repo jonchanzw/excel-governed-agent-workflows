@@ -24,7 +24,8 @@ Structural changes require an issue first, with a rationale and a migration note
 ## Rules for edits
 
 - The setup flow is described in two places — README "Get set up" and `governed-excel-agent-setup.md` "How to use". Change both together, or make one link to the other.
-- The setup file embeds the guide verbatim below its divider. When `docs/governed-workflows-guide.md` changes, regenerate the setup file (header + guide concatenated) in the same commit — they must never drift.
+- **Both setup files embed the guide verbatim below their dividers.** When `docs/governed-workflows-guide.md` changes, regenerate BOTH setup files (header + guide concatenated) in the same commit — they must never drift. Rule changes apply to both; M365-only machinery (formula context packs, formula-computed gates) belongs only in the M365 file's prompt, never in the neutral one.
+- The optional SIM module (`docs/self-improvement-memory.md`) changes independently of the guide; its integration points are limited to `RunControl!SimEnabled`, the `Lessons` tab (RUN-1), and the setup opt-in line.
 - Reference rules by ID, never by paraphrase.
 - Keep playbook sections self-contained — no "as mentioned above".
 - Keep templates machine-readable: fixed fields, one row per entry.

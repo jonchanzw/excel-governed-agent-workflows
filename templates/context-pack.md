@@ -7,7 +7,7 @@ Materialised on the `ContextPack` tab per batch, formula-driven. This is the **o
 ```
 1. Rule/playbook section {ID} text, verbatim
 2. Tracker rows: Status=Ready AND BatchNo={N}   (formula-driven slice)
-3. Output schema for this step (column names + allowed values)
+3. Output schema for this step (column names + allowed values; EvidenceRef required)
 4. Latest Digest entry
 5. RunID + PlaybookVersion   (so a stale session's output can be recognised and rejected)
 ```
@@ -25,4 +25,5 @@ Materialised on the `ContextPack` tab per batch, formula-driven. This is the **o
 ## Rules
 
 - All rule content reaches the agent via the ContextPack — never read from rule tabs directly.
+- The pack is built at setup as live formulas (FILTER on Tracker + rule lookup by ID); after two failed construction attempts, leave a manual-filter note and assemble manually per batch (`RUN-5 P1` escape hatch).
 - Batch size is computed at run time from live headroom (`RUN-5 P8`), not hard-coded here.

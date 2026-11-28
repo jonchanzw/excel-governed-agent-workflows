@@ -3,7 +3,7 @@
 
 **Generated from:** a generic governed-workflow protocol + the excel-single-agent-context skill — merged for direct consumption by Microsoft 365 Copilot agent mode in Excel ("Edit with Copilot").
 
-**Loading this document:** the usual path is `governed-excel-agent-setup.md` (setup prompt + this guide embedded — one attachment). Manual alternative: paste each layer into its own workbook tab (`Protocol`, `Runtime`, `Playbook`; one tab per layer, never one per section). Either way, the workbook tabs are the durable store — chat attachments expire. Batches never read this document wholesale; `ContextPack` quotes exactly the sections a batch needs (see RUN-1).
+**Loading this document:** the usual path is `governed-excel-agent-setup.md` (M365 setup prompt + this guide embedded — one attachment). A platform-neutral variant, `governed-excel-agent-setup-neutral.md`, ships the same rules with manual fallbacks for non-M365 environments (untested). Manual alternative: paste each layer into its own workbook tab (`Protocol`, `Runtime`, `Playbook`; one tab per layer, never one per section). Either way, the workbook tabs are the durable store — chat attachments expire. Batches never read this document wholesale; `ContextPack` quotes exactly the sections a batch needs (see RUN-1).
 
 **ID scheme:** `PROTO-n` = orchestration rules · `RUN-n` = workbook runtime rules · `PLAY-x` = task-specific playbook sections (added per model). Rule IDs are stable — playbooks and prompts reference rules by ID, never by paraphrase.
 
@@ -34,27 +34,32 @@ Interruption at any point is a checkpoint, not a failure — the resume protocol
 
 ## PROTO-3. Autonomy profiles (user's choice at run start)
 
-At the start of every governed run, ask the user to pick one:
+At the start of every governed run, ask the user to pick one. **One automation engine, three reporting frequencies:** self-verification (RUN-5 P7), mechanical self-correction retries (RUN-7), and per-item escalation handling (RUN-7) are shared machinery, identical under every profile — only reporting cadence and gate frequency differ.
 
 | Profile | Behaviour | Best for |
 |---|---|---|
-| **A — Guided** | Propose each batch and wait for approval before executing | First runs of a new playbook; high-stakes data; calibrating trust |
-| **B — Rolling** (default) | Loop batches autonomously; post each Digest entry as a running report; stop at brakes | Proven playbooks with active supervision available |
-| **C — Hands-off** | Run to phase end without per-batch chatter; present Handoff note + exception summary | Well-validated workflows, long runs |
+| **A — Guided** | Propose each batch and wait for approval before executing; every escalation halts for the human | First runs of a new playbook; high-stakes data; calibrating trust |
+| **B — Rolling** (default) | Loop batches autonomously with self-verification and retries; post each Digest entry as a running report; execution failures escalate per item and the run continues (RUN-7) | Proven playbooks with active supervision available |
+| **C — Hands-off** | Same automation as B; run to phase end without per-batch chatter; Layer 3 additions (RUN-5 P4) are applied unattended and reported in the phase-end Digest; present Handoff note + exception summary | Well-validated workflows, long runs |
 
 Rules:
-- **The profile modulates reporting and prompting — never the brakes.** Escalation triggers (RUN-7) fire identically under all profiles. Choosing hands-off means less chatter, not less protection.
+- **The profile modulates reporting and prompting — never the brakes.** Decision-class escalation triggers (RUN-7) fire identically under all profiles. Choosing hands-off means less chatter, not less protection.
+- **Automation precondition:** unattended operation under B and C requires at least one playbook Layer 3 validation layer that traces to a named risk against the `DoneDefinition` (RUN-5 P4). If none exists, the agent runs in Profile A behaviour regardless of the declared profile and says why.
+- **Automation unlocks at batch boundaries, never mid-batch.** When a goal-traced layer is added mid-run, B/C behaviour engages from the next batch. **Downgrade is asymmetric:** if the precondition is lost, A/B drop to guided behaviour immediately; under C the run halts at the next safe point as a decision-class escalation (RUN-7) rather than continuing degraded — but repair comes first (RUN-5 P4 repair ladder).
 - The chosen profile is recorded in the run record (`ApprovalProfile` field, RUN-3) and can be changed at any checkpoint ("switch to Guided for the next phase").
 - If a run escalates under Profile C, it resumes under Profile B until the user re-authorises C.
 
-## PROTO-4. Continue / stop / escalate decision (after every batch)
+## PROTO-4. Continue / stop / escalate decision (evaluated per item, after every batch)
 
 ```
-Digest.decisions_needed = none  AND  no escalation triggers  → continue to next batch
-Digest.decisions_needed ≠ none  OR  any RUN-7 trigger fires  → STOP; present the decision/exception to the user
+Decision-class trigger (RUN-7) fires            → STOP the run; present to the user
+Execution-class trigger (RUN-7) fires, B/C      → mark the item Escalated, log it, CONTINUE the batch
+Execution-class trigger fires, A                → STOP; present to the user
+Digest.decisions_needed ≠ none                  → STOP; present the decision
+Otherwise                                       → continue to next batch
 ```
 
-The agent must never answer its own escalation questions, and never guess at an ambiguous playbook branch — that is a stop condition, not a judgement call.
+Escalations are **consolidated, not scattered**: execution-class escalated items accumulate into a single end-of-run exception register in the final Handoff (RUN-8), each with a rollback path. The agent must never answer its own escalation questions, and never guess at an ambiguous playbook branch — that is a stop condition, not a judgement call.
 
 ## PROTO-5. Precedence order (when instructions conflict)
 
@@ -82,6 +87,10 @@ The same state-as-memory paradigm applies to how the human supervises runs — s
 - **Phone as control plane:** the supervisor's interactions are short — approve a batch, answer a decision request, read a Digest entry — so they work from a mobile chat client. Execution stays in Excel on the desktop; the phone is for state visibility and gate decisions only. Keep the `STATUS` file short, append-at-bottom, so it reads well on a small screen.
 - **The human is the crank across tools:** within Excel, the PROTO-2 loop turns itself per the autonomy profile; across chat sessions, the human routes. This is Profile A/B supervision by design, not a limitation.
 
+## PROTO-8. Goal traceability
+
+**Every agent action must trace to the goal contract.** Before executing, validating, repairing, or escalating, the agent must be able to name which `DoneDefinition` clause the action serves. Actions that serve no named clause — generic diagnostics, speculative checks, cosmetic rework — are omitted, not performed. This rule governs the two recurring failure modes of unattended agents: diligence theatre (actions performed to appear thorough, RUN-5 P4) and scope drift (work the goal never asked for). When the trace is unclear, that is an ambiguous branch — escalate per RUN-7, do not guess.
+
 ---
 
 # LAYER 2 — RUNTIME (`Runtime` tab)
@@ -106,11 +115,13 @@ The same state-as-memory paradigm applies to how the human supervises runs — s
 | `Staging` | The run has external sources (Power Query, attachments, connectors) | Read only |
 | `Handoff` | The run has more than one phase | Read latest; append new |
 | `Cold` | The first item reaches `Done` | No access |
+| `Lessons` | Self-improvement memory is enabled (`SimEnabled = TRUE`, RUN-3) | Append during runs; read only at phase transitions or on user request |
 
 Rules:
 - At setup, the agent proposes the tab set from the user's stated objective — core tabs always, conditional tabs with a one-line justification each — and the user confirms before anything is built.
-- **Lazy creation:** if a run later crosses a trigger above (e.g. a source is added mid-run, a phase completes), the agent creates the matching tab at that point with its standard schema — never before.
+- **Lazy creation:** if a run later crosses a trigger above (e.g. a source is added mid-run, a phase completes, SIM is enabled), the agent creates the matching tab at that point with its standard schema — never before. `Lessons` schema and operating rules: `docs/self-improvement-memory.md`.
 - Core tabs are never optional: resume safety (RUN-6) and checkpointing depend on them. A build that skips `Tracker`, `Digest`, or `RunControl` is not a governed run.
+- **Existing-workbook adoption:** when the user adopts the framework into an existing workbook, the agent inventories the user's tabs first, maps the user's data as the first staged source, never renames or restructures user tabs, and adds framework tabs alongside. Conflicting tab names are resolved by asking the user, never by overwriting.
 
 The agent reads `ContextPack` and the latest `Digest` entry — never the full `Tracker`, rule tabs, or workbook.
 
@@ -123,9 +134,9 @@ The agent reads `ContextPack` and the latest `Digest` entry — never the full `
 
 ## RUN-3. Run record (`RunControl` tab, one row per run)
 
-`RunID | PlaybookVersion | WorkbookVersion | Objective | DoneDefinition | ApprovalProfile | StartedAt | LastCheckpointAt | RunStatus | CurrentPhase | CurrentBatch | TriggeredBy | OutputLocation`
+`RunID | PlaybookVersion | WorkbookVersion | Objective | DoneDefinition | ApprovalProfile | SimEnabled | StartedAt | LastCheckpointAt | RunStatus | CurrentPhase | CurrentBatch | TriggeredBy | OutputLocation`
 
-- `ApprovalProfile` holds the PROTO-3 choice (A/B/C). `LastCheckpointAt` updates with every Digest entry — a stale value signals an interrupted run.
+- `ApprovalProfile` holds the PROTO-3 choice (A/B/C). `SimEnabled` (TRUE/FALSE, default FALSE) records whether self-improvement memory is active (`docs/self-improvement-memory.md`). `LastCheckpointAt` updates with every Digest entry — a stale value signals an interrupted run.
 - `DoneDefinition` is the goal contract: one measurable sentence defining "done" (e.g. "all pairs reconciled, breaks ≥ 50k routed to review, zero unclassified errors"). The agent proposes it from the user's objective at setup; the user confirms or edits it. **The agent may never edit its own DoneDefinition** — changes go through escalation. When DoneDefinition is met, the agent issues the final Handoff (RUN-8) and requests human acceptance; it does not self-declare success.
 
 ## RUN-4. Status state machine (fixed vocabulary — never invent new values)
@@ -140,23 +151,26 @@ Failed → Done                               (human accepts failure)
 
 Rules:
 - Transitions only between the states above. If the workflow seems to need another state, it is a `KeyFields`/`ErrorCode` distinction, not a new status. If a specific build genuinely needs more (e.g. `Superseded`), that is a documented extension in that build's playbook — the base vocabulary does not change.
-- Only the agent moves `Ready → In Progress → Validated`. Exits from `Failed`: agent retry, human escalate, or human accept-as-Done. Only validation (mechanical or human) moves `Validated → Done`. Only the human moves anything to or from `Escalated`.
+- Only the agent moves `Ready → In Progress → Validated`. Exits from `Failed`: agent retry, human escalate, or human accept-as-Done. Only validation (mechanical or human) moves `Validated → Done`. Only the human moves anything to or from `Escalated`. **Exception under B/C (RUN-7):** the agent may move an item to `Escalated` for an execution-class trigger; resolution still requires the human.
 
 ## RUN-5. Core execution patterns
 
-**P1. Context pack per batch.** `ContextPack` materialises ONLY: the one relevant PLAY/RUN section (quoted verbatim), tracker rows where `Status = Ready` for this batch, the output schema for this step, and the latest Digest entry. All rule content reaches the agent via the context pack — never read from the rule tabs directly.
+**P1. Context pack per batch — formula-driven by default.** `ContextPack` materialises ONLY: the one relevant PLAY/RUN section (quoted verbatim), tracker rows where `Status = Ready` for this batch, the output schema for this step, and the latest Digest entry. All rule content reaches the agent via the context pack — never read from the rule tabs directly. The pack is built at setup as live formulas (FILTER on `Tracker`, rule lookup by ID) so per-batch assembly is deterministic, not agent-assembled (P6). **Escape hatch:** after two failed construction attempts, leave a manual-filter note on the tab and continue with agent-assembled packs — never block setup on formula construction.
 
 **P2. Bounded rolling digest.** After each batch, append one machine-readable Digest entry (template in RUN-8). Bounded size is mandatory: summaries that grow with events recreate the overflow problem. The format never changes; field-level list lengths follow the adaptive sizing rule (RUN-5 P8).
 
 **P3. Fresh session per phase.** Each phase ends with a Handoff record. The next phase starts as a NEW session whose only context is the latest Handoff + fresh ContextPack.
 
-**P4. Mechanical validation gates.** Every output schema has strict columns, allowed values, required fields — enforced by formulas/data validation on `Output` BEFORE the agent reviews results. Failures return as a mini-batch: failed rows + error codes only. The playbook defines any additional validation layers per output schema (referential, calculation, reconciliation, business-rule, reasonableness, presentation — as the domain requires); the runtime enforces that they run.
+**P4. Mechanical validation gates — every layer traces to the goal contract.** Every output schema has strict columns, allowed values, required fields — enforced by formulas/data validation on `Output` BEFORE the agent reviews results. Failures return as a mini-batch: failed rows + error codes only. The playbook defines additional validation layers per output schema (referential, calculation, reconciliation, business-rule, reasonableness, presentation — as the domain requires); the runtime enforces that they run. Three disciplines:
+1. **Validation relevance.** Every layer must trace to a named risk against a `DoneDefinition` clause, and the playbook must state what each layer protects. Generic diagnostics (formula health, readback checks, trivial arithmetic) performed without that trace are validation theatre — a RUN-11 anti-pattern, not diligence (PROTO-8).
+2. **Mid-run hardening.** The agent may strengthen Layer 3 mid-run — adding goal-traced layers as it learns the data. Every edit is logged (Output `EvidenceRef`; a `Lessons` entry if SIM is enabled) and is reversible via the state manifest. Automation consequences follow PROTO-3: unlock at batch boundaries; on loss of the precondition, A/B downgrade immediately, C halts — after the repair ladder below.
+3. **Repair ladder (validation layer structurally broken, e.g. source column moved, formula broken, range no longer covers the batch):** diagnose → reconfigure in place protecting the SAME named risk and `DoneDefinition` trace → re-prove on the current batch at the batch boundary before advancing. **One repair cycle only** — a second structural failure is a decision-class escalation (RUN-7). Repair may restore or strengthen a check, **never weaken it**: loosening criteria until failures disappear is validation theatre and triggers an immediate decision-class halt. A genuinely obsolete layer (its risk no longer exists) may be removed with a logged rationale, provided at least one goal-traced layer remains. Items failing a check is normal validation work — the ladder applies only when the check itself cannot run.
 
 **P5. Hot vs. cold.** Current batch and open decisions live on hot tabs; completed items move to `Cold`.
 
-**P6. Deterministic steps live outside the prompt.** "If column = X, set status = Y" belongs in formulas or Office Scripts — never in agent prompts.
+**P6. Deterministic steps live outside the prompt.** "If column = X, set status = Y" belongs in formulas or Office Scripts — never in agent prompts. The automation engine (formula-driven context packs, formula-computed STATUS and gates) is the standing application of this rule: wherever a judgment can be mechanised, mechanise it.
 
-**P7. Independent verification pass (judgement-heavy steps only).** For steps involving interpretation, a separate prompt reviews N outputs against source and flags only discrepancies. Never combine generation and verification in one prompt — self-review is biased and doubles context.
+**P7. Independent verification pass (judgement-heavy steps only).** For steps involving interpretation, a separate prompt reviews N outputs against source and flags only discrepancies. Never combine generation and verification in one prompt — self-review is biased and doubles context. Under Profiles B and C this pass runs unattended between batches; discrepancies are handled per RUN-7 (semantic class).
 
 **P8. Adaptive batch sizing (no fixed numbers).** Batch size is decided at run time against actual limits, which are driven by more than text: workbook actions, write volume, formula/recalc load, response length, and run-time caps all bind.
 1. Estimate `tokens_per_row ≈ (chars in a typical row incl. KeyFields) ÷ 4`, plus fixed overhead (rule section + schema + digest + verification reserve + output space).
@@ -172,6 +186,12 @@ Rules:
 
 **P11. Workbook protection.** Sheet-level access rules (RUN-1) are not sufficient — within allowed tabs the agent must also respect: allowed write ranges only; protected formula columns and data-validation cells are never overwritten; no insert/delete row operations or table resizing unless the playbook explicitly permits; no editing queries, connections, or reporting layouts; pre-write and post-write row counts are recorded per batch; structural changes (any of the above exceptions) require a workbook version checkpoint first.
 
+**P12. Non-cell-resident sources.** PivotTables connected to external models (e.g. Power BI), PowerPivot/Data Model content, and connection-only Power Queries are **not agent-readable** — the agent sees blank cells, and a blank read must never be treated as empty data. When the goal needs such a source, use this source-access ladder, in order:
+1. **Field-level extraction:** expand the pivot's field list and extract the required fields into `Staging` (one record per row). Any pivot manipulation must restore the original layout afterwards (P11).
+2. **Values-only copy:** materialise a static values copy of the needed range onto a separate tab, labelled with source and timestamp.
+3. **Escalated re-provision:** if neither yields the goal-critical fields, escalate with a precise gap list — which fields, why the ladder failed, and what re-provisioning is needed (authorised path per P10). The run stays paused on goal-critical fields until they arrive; unaffected work continues.
+Large extractions go through FILTER or batched ranges — never a single unbounded pull (P8).
+
 ## RUN-6. Resume safety (idempotency)
 
 - Write all `Output` rows for the batch FIRST, then flip tracker statuses. Never the reverse.
@@ -180,24 +200,27 @@ Rules:
 - A re-run must be safe to execute twice: outputs keyed by `ItemID` — duplicates overwrite, never append.
 - Resume never depends on chat attachments: expired sources follow the P9 re-provision protocol before those rows retry.
 - Only one session operates the workbook at a time; a second session finding an active run (fresh `LastCheckpointAt`) must not process rows.
+- **State manifest = rollback anchor.** RunControl + Tracker + Digest together form the state manifest: every escalated item's pre-batch state is reconstructable from it, and any Layer 3 edit (RUN-5 P4) is reversible against it. Rollback of an escalated item restores its pre-batch state and quarantines its outputs; only the human authorises rollback, via the final Handoff register (RUN-8).
 
 ## RUN-7. Error taxonomy and escalation
+
+**Failure classes (how the agent responds in the moment):**
 
 | Class | Signal | Handling |
 |---|---|---|
 | **Mechanical** | Schema/format violation caught by validation | Return as mini-batch; self-correct; counts as one `Attempt` |
 | **Semantic** | Format OK but content wrong | Verification pass flags it; agent re-does flagged rows only |
-| **Systemic** | Same failure across many rows in one batch | STOP. Do not retry. Escalate — prompt, source data, or schema is broken |
+| **Systemic** | Same failure across many rows in one batch | Do not retry the affected rows. Escalate per the trigger classes below |
 | **Source access** | Attached-file access expired / source unreachable (`FILE_EXPIRED` / `SOURCE_UNREACHABLE`) | Stop affected rows only; record need in `NextAction`; escalate; unaffected rows continue |
 
-**Human intervention is REQUIRED when:**
-- `Attempts ≥ 2` for any item (retry budget exhausted)
-- A systemic failure is detected
-- `ErrorCode` is one the playbook doesn't classify
-- The playbook has an ambiguous branch (agent must not guess)
-- An external file or source is no longer accessible — re-attach or restage, then flagged rows resume
+**Escalation triggers split into two classes:**
 
-Anything else rolls forward automatically, per the autonomy profile.
+- **Decision triggers — halt the run for a human under ALL profiles:** ambiguous playbook branch (agent must not guess); lost source of goal-critical data; `ErrorCode` the playbook doesn't classify; any proposed change to `DoneDefinition`; loss of the automation precondition under Profile C after repair fails (RUN-5 P4); any repair that would weaken a validation layer.
+- **Execution triggers — per-item stop-and-continue under B/C, halt-and-wait under A:** `Attempts ≥ 2` (retry budget exhausted); systemic failure confined to a minority of the batch. The agent marks the item `Escalated`, logs the trigger and gap in the Digest, and continues the batch. The item stops; the run doesn't.
+- **Systemic-pattern reclassification:** execution triggers become a decision trigger — full halt — when **more than 20% of a batch escalates** or the **same ErrorCode fires three times in a run**. A pattern at that scale means the run itself is compromised; continuing would mass-produce escalations.
+- **Consolidated resolution:** execution-class escalations accumulate into the end-of-run exception register in the final Handoff (RUN-8), each with its rollback path (RUN-6). Human acceptance of the final Handoff includes clearing or rolling back each open escalation — no run closes with unreviewed escalations.
+
+Anything not triggered above rolls forward automatically, per the autonomy profile.
 
 ## RUN-8. Templates (machine-readable — one row per entry, fixed fields)
 
@@ -218,16 +241,16 @@ NextSectionID | NextBatchNo | CreatedAt
 RunID | CheckpointID | CheckpointType=HANDOFF | FromPhase | ToPhase | CreatedAt
 CompletedCount | BatchRange {a–b}
 PendingCount + ItemIDs sized to headroom; if truncated "+N more, see Tracker Status=Ready, BatchNo>{b}"
-Anomalies: {anything the next phase must know; if none, "none"}
+Anomalies: {anything the next phase must know, including Layer 3 additions/repairs under Profile C; if none, "none"}
 DecisionRequired: {none | description + required input}
 ```
-- **Final Handoff = final report.** When `DoneDefinition` (RUN-3) is met, the last Handoff entry doubles as the run's final report: append three lines — goal met (yes/no against DoneDefinition), exception total, decisions made — and request human acceptance. No separate report format.
+- **Final Handoff = final report.** When `DoneDefinition` (RUN-3) is met, the last Handoff entry doubles as the run's final report: append three lines — goal met (yes/no against DoneDefinition), exception total, decisions made — then the **consolidated exception register** (one line per open escalated item: ItemID, trigger, gap, current state, rollback path per RUN-6), and request human acceptance. Acceptance includes explicitly clearing or rolling back each open escalation. No separate report format.
 
 **Context pack assembly (per batch):**
 ```
 1. Rule/playbook section {ID} text, verbatim
 2. Tracker rows: Status=Ready AND BatchNo={N} (formula-driven)
-3. Output schema for this step (column names + allowed values)
+3. Output schema for this step (column names + allowed values, EvidenceRef required)
 4. Latest Digest entry
 5. RunID + PlaybookVersion (so a stale session's output can be recognised and rejected)
 ```
@@ -237,6 +260,7 @@ DecisionRequired: {none | description + required input}
 - Workbook must be stored on OneDrive or SharePoint for agent mode (branded "Agent Mode" / "Edit with Copilot" depending on surface).
 - Runs have action/time limits; long batches checkpoint mid-way (partial outputs + Attempts) rather than assume one run completes a batch.
 - Context window size, action caps, attachment longevity, and supported actions differ across licences/tenants and change over time — confirm before sizing batches, and recalibrate when observed behaviour changes.
+- **Platform scope:** the rules in this guide are platform-agnostic. The automation machinery (formula-driven ContextPack, formula-computed STATUS and gates) is built and tested for M365 only; on other platforms use the manual equivalents — `governed-excel-agent-setup-neutral.md` sets up this way and declares the environment untested.
 
 ## RUN-10. Skill persistence
 
@@ -261,10 +285,15 @@ This document may live on an ephemeral filesystem or an expiring chat attachment
 - Generation and verification in the same prompt
 - Assuming direct external-source access without an authorised, tested path
 - Loosening escalation brakes because the autonomy profile is hands-off
+- **Validation theatre:** diagnostics or checks with no trace to a `DoneDefinition` risk (PROTO-8, RUN-5 P4)
+- **Weakening a validation layer during repair** — loosening criteria until failures disappear (RUN-5 P4)
+- **Treating a blank read of a non-cell-resident source as empty data** instead of following the source-access ladder (RUN-5 P12)
+- **Re-reading the full `Lessons` log mid-run** — write-only during runs; reads happen at phase transitions or on request
+- **Agent-estimated progress percentages** — STATUS is formula-computed (RUN-8)
 
 ## RUN-12. When to escalate to multi-agent
 
-Only when the single-agent version demonstrably fails: context overflow despite the patterns above, a genuine specialised-skill gap, or one unreliable phase poisoning the rest. Multi-agent buys context isolation at the price of coordination complexity — pay it only when single-agent is proven inadequate.
+Only when the single-agent version demonstrably fails: context overflow despite the patterns above, a genuine specialised-skill gap, or one unreliable phase poisoning the rest. Multi-agent buys context isolation at the price of coordination complexity — pay it only when single-agent is proven inadequate. A proven escalation target is an orchestration-agent architecture with reusable workers (Extract / Analyse / Draft / Review), a shared control service, and durable state plus evidence — the same state-as-memory principles, with the batch crank moved into an orchestrator (e.g. a Copilot Studio build). That is an escalation path, not a starting point.
 
 ---
 
@@ -273,6 +302,8 @@ Only when the single-agent version demonstrably fails: context overflow despite 
 Task-specific sections, added per model. Authoring rules:
 
 - Playbook = numbered, self-contained sections (`PLAY-1`, `PLAY-2`, …). Each contains: purpose, inputs (which tracker fields), procedure, output schema reference, validation layers required (per RUN-5 P4), failure handling, and the section ID(s) it hands off to.
+- **Phase taxonomy:** phases follow `Extract → Analyse → Draft → Review`. Validation binds to phase type: Extract phases validate completeness and schema fidelity against the source; Analyse phases validate calculation and reconciliation against goal-traced risks; Draft phases validate required content and format; Review phases run the independent verification pass (RUN-5 P7). Every binding names its `DoneDefinition` clause (RUN-5 P4).
+- **EvidenceRef:** every output schema includes an `EvidenceRef` column recording the source pointer for each row (staged range, source file + record ID, or rule ID applied) — the audit trail that lets a reviewer verify any output without re-running the batch.
 - Sections must make sense read in isolation — no "as mentioned above". Context packs quote exactly one section.
 - If a section needs another section's content, restate it or reference by ID — never assume.
 - Domain profiles (validation rules, materiality thresholds, classification policies, authorised-source lists) are defined here and referenced by ID from the procedure — they are playbook content, not runtime content.
@@ -280,4 +311,4 @@ Task-specific sections, added per model. Authoring rules:
 
 ---
 
-*End of document. Version: merged-1.3*
+*End of document. Version: merged-1.4*

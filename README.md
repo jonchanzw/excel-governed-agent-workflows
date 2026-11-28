@@ -1,9 +1,11 @@
 # Governed Long-Running Workflows in Excel Agent Mode
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-merged--1.3-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-merged--1.4-blue.svg)](CHANGELOG.md)
 
 **Attach one file. Copilot agent mode builds the whole governed-workflow workbook for you.**
+
+![Framework architecture — human supervisor, one-file setup, three layers, batch loop, brakes, consolidated close](docs/images/architecture.png)
 
 This repo turns a blank Excel workbook into a governed, resumable, long-running agentic workflow — batch loop, autonomy profiles, escalation brakes, checkpoint logs — without you assembling a single tab by hand.
 
@@ -17,11 +19,11 @@ This repo turns a blank Excel workbook into a governed, resumable, long-running 
 
 ## Get set up in one prompt
 
-1. Create a blank workbook on **OneDrive/SharePoint** and open **Copilot agent mode** ("Edit with Copilot").
-2. **Attach one file:** [`governed-excel-agent-setup.md`](governed-excel-agent-setup.md) — it contains both the setup prompt and the full governance guide.
-3. Send with: **"Run the setup in the attached file. My objective: [one sentence describing your task]."**
+1. Create a blank workbook on **OneDrive/SharePoint** — or open an **existing workbook** you want to adopt the framework into — and open **Copilot agent mode** ("Edit with Copilot").
+2. **Attach one file:** [`governed-excel-agent-setup.md`](governed-excel-agent-setup.md) — it contains both the setup prompt and the full governance guide. (Not on M365? Use [`governed-excel-agent-setup-neutral.md`](governed-excel-agent-setup-neutral.md) — manual fallbacks, untested-environment claims.)
+3. Send with: **"Run the setup in the attached file. My objective: [the outcome you need, one sentence]."** Add **"existing workbook"** to keep your tabs untouched, or **"enable SIM"** to turn on optional self-improvement memory.
 
-The agent proposes a tab set tailored to your objective — core governed-workflow tabs always, conditional tabs (`Staging`, `Handoff`, `Cold`) only when your build needs them — waits for your go-ahead, then builds: rule tabs staged, tracker schema, status validation, and a seeded run record. (Prefer manual setup? The tab map is in **RUN-1/RUN-2/RUN-3** of the guide.)
+The agent presents one consolidated plan — restated outcome, goal contract (`DoneDefinition`), data mapping, tailored tab set, and a draft starting playbook with goal-traced validation — for a single review, then builds: rule tabs staged, tracker schema, status validation, formula-driven context packs, and a seeded run record. (Prefer manual setup? The tab map is in **RUN-1/RUN-2/RUN-3** of the guide.)
 
 <!-- Screenshots: add docs/screenshots/after-setup.png (the built 11-tab workbook) and docs/screenshots/mid-run-digest.png (a Digest entry mid-run) after your first real run, then uncomment:
 ![The built workbook](docs/screenshots/after-setup.png)
@@ -40,8 +42,11 @@ New here? Start with the worked example — a complete three-way reconciliation 
 - **State-as-memory architecture** — the workbook holds all state; each agent session holds only the current batch. Restarting from workbook state always beats hoping a long conversation remembers.
 - **Resume safety** — outputs are written before statuses flip; any interruption is a checkpoint, not a failure (`RUN-6`).
 - **Bounded context** — per-batch context packs and fixed-format digests; batch sizes computed from live headroom, never hard-coded (`RUN-5 P8`).
-- **Human control** — fixed status state machine, retry budgets, and mandatory escalation triggers that no autonomy profile can loosen (`PROTO-3`, `RUN-7`).
-- **No phantom data** — expired attachments and unreachable sources escalate (`FILE_EXPIRED` / `SOURCE_UNREACHABLE`); the agent never reconstructs file contents from memory (`RUN-5 P9/P10`).
+- **Human control** — fixed status state machine, retry budgets, and decision-class escalation triggers that no autonomy profile can loosen (`PROTO-3`, `RUN-7`).
+- **Goal-traced work only** — every agent action, validation layer, and repair must trace to the goal contract; generic diagnostics are an anti-pattern, not diligence (`PROTO-8`, `RUN-5 P4`).
+- **Hands-free with brakes** — one automation engine across all profiles: unattended verification, retries, per-item escalation with the run continuing, and mid-run validation repair — consolidated into a single end-of-run exception register with per-item rollback (`PROTO-4`, `RUN-6`, `RUN-7`).
+- **No phantom data** — expired attachments and unreachable sources escalate (`FILE_EXPIRED` / `SOURCE_UNREACHABLE`); blank reads of pivots, Data Model content, or connection-only queries trigger a source-access ladder, never an "empty data" assumption (`RUN-5 P9/P10/P12`).
+- **Optional self-improvement memory** — opt-in `Lessons` log records why playbook rules changed mid-run; write-only during runs, bounded, off by default ([`docs/self-improvement-memory.md`](docs/self-improvement-memory.md)).
 
 ## What this won't do (limitations)
 
@@ -49,6 +54,9 @@ New here? Start with the worked example — a complete three-way reconciliation 
 - **Licence, metering, and context limits vary by tenant** and change over time — re-verify before sizing batches (`RUN-9`).
 - **Judgement-heavy steps still need verification** — format checks can't catch wrong-but-well-formed output; use the independent verification pass (`RUN-5 P7`).
 - The agent **cannot fetch external data itself** — sources must arrive via Power Query, a scheduled flow, or a staged extract (`RUN-5 P10`).
+- **Pivots, PowerPivot/Data Model, and connection-only queries are not agent-readable** — extraction is possible via the source-access ladder, but it's staged work, not a live read (`RUN-5 P12`).
+- **Unattended profiles require goal-traced validation** — without at least one validation layer tied to your `DoneDefinition`, the agent runs in Guided mode regardless of the declared profile (`PROTO-3`).
+- **Non-M365 platforms are untested** — the neutral setup file uses manual fallbacks throughout; treat it as a starting point, not a verified path.
 
 ## The three layers
 
@@ -62,12 +70,13 @@ Rule IDs are stable: playbooks and prompts reference rules by ID, never by parap
 
 ## After setup runs
 
-1. The agent proposes your goal contract (a one-sentence `DoneDefinition`), tab set, and a **draft starting playbook** (PLAY-0 + first phase) — you confirm or edit each.
-2. At the end of setup the agent asks you to choose an autonomy profile in plain language (per `PROTO-3`) and records it:
-   - **A – Guided:** approves each batch with you first
-   - **B – Rolling** (default): loops autonomously, posts digest entries as running reports
-   - **C – Hands-off:** runs to phase end, reports at the end
+1. You review **one consolidated plan** — goal contract (a one-sentence `DoneDefinition`), tab set, and draft starting playbook (PLAY-0 + first phase, with goal-traced validation).
+2. At the end of setup the agent asks you to choose an autonomy profile in plain language (per `PROTO-3`) and records it. All three share the same automation engine — self-verification, retries, per-item escalation — and differ only in reporting cadence:
+   - **A – Guided:** approves each batch with you first; every escalation halts
+   - **B – Rolling** (default): loops autonomously, posts digest entries; problem items are parked without stopping the run
+   - **C – Hands-off:** runs to phase end, repairs and strengthens validation unattended, reports once at the end
 3. Say **"start the run"** — the batch loop turns itself until a brake fires or the goal is met. Progress is always visible as the `% complete` STATUS line at the bottom of the `Digest` tab. Supervise from anywhere — digest entries and decision requests are short enough for a phone (`PROTO-7`).
+4. **At the finish**, the final Handoff presents the goal-met assessment plus one consolidated exception register — every parked item with its rollback path. You clear or roll back each one before accepting.
 
 ## Common issues
 
@@ -82,11 +91,14 @@ Full troubleshooting table: [`governed-excel-agent-setup.md`](governed-excel-age
 ## Repository contents
 
 ```
-governed-excel-agent-setup.md      The headline: one attachment builds the whole workbook
-docs/governed-workflows-guide.md   Canonical guide text (embedded in the setup file; kept here for reading/maintenance)
-examples/                          Filled-in playbook + a complete worked run
-templates/                         Machine-readable templates (digest, handoff, context pack, tracker schema)
-.github/                           Issue and pull request templates
+governed-excel-agent-setup.md         The headline: one attachment builds the whole workbook (M365)
+governed-excel-agent-setup-neutral.md Platform-neutral variant: manual fallbacks, untested environments
+docs/governed-workflows-guide.md      Canonical guide text (embedded verbatim in both setup files)
+docs/self-improvement-memory.md       Optional SIM module: Lessons log schema and operating rules
+docs/images/architecture.png          Framework architecture diagram (v1.4)
+examples/                             Filled-in playbook + a complete worked run
+templates/                            Machine-readable templates (digest, handoff, context pack, tracker schema)
+.github/                              Issue and pull request templates
 ```
 
 ## Contributing
