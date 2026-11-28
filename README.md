@@ -20,7 +20,7 @@ This repo turns a blank Excel workbook into a governed, resumable, long-running 
 ## Get set up in one prompt
 
 1. Create a blank workbook on **OneDrive/SharePoint** — or open an **existing workbook** you want to adopt the framework into — and open **Copilot agent mode** ("Edit with Copilot").
-2. **Attach one file:** [`governed-excel-agent-setup.md`](governed-excel-agent-setup.md) — it contains both the setup prompt and the full governance guide. (Not on M365? Use [`governed-excel-agent-setup-neutral.md`](governed-excel-agent-setup-neutral.md) — manual fallbacks, untested-environment claims.)
+2. **Attach one file:** [`governed-excel-agent-setup.md`](governed-excel-agent-setup.md) — it contains the setup prompt, full governance guide and optional SIM module. (Not on M365? Use [`governed-excel-agent-setup-neutral.md`](governed-excel-agent-setup-neutral.md) — manual fallbacks, untested-environment claims.)
 3. Send with: **"Run the setup in the attached file. My objective: [the outcome you need, one sentence]."** Add **"existing workbook"** to keep your tabs untouched, or **"enable SIM"** to turn on optional self-improvement memory.
 
 The agent presents one consolidated plan — restated outcome, goal contract (`DoneDefinition`), data mapping, tailored tab set, and a draft starting playbook with goal-traced validation — for a single review, then builds: rule tabs staged, tracker schema, status validation, formula-driven context packs, and a seeded run record. (Prefer manual setup? The tab map is in **RUN-1/RUN-2/RUN-3** of the guide.)
@@ -46,7 +46,7 @@ New here? Start with the worked example — a complete three-way reconciliation 
 - **Goal-traced work only** — every agent action, validation layer, and repair must trace to the goal contract; generic diagnostics are an anti-pattern, not diligence (`PROTO-8`, `RUN-5 P4`).
 - **Hands-free with brakes** — one automation engine across all profiles: unattended verification, retries, per-item escalation with the run continuing, and mid-run validation repair — consolidated into a single end-of-run exception register with per-item rollback (`PROTO-4`, `RUN-6`, `RUN-7`).
 - **No phantom data** — expired attachments and unreachable sources escalate (`FILE_EXPIRED` / `SOURCE_UNREACHABLE`); blank reads of pivots, Data Model content, or connection-only queries trigger a source-access ladder, never an "empty data" assumption (`RUN-5 P9/P10/P12`).
-- **Optional self-improvement memory** — opt-in `Lessons` log records why playbook rules changed mid-run; write-only during runs, bounded, off by default ([`docs/self-improvement-memory.md`](docs/self-improvement-memory.md)).
+- **Optional self-improvement memory** — embedded in both setup files and enabled with **"enable SIM"**; the opt-in `Lessons` log records why playbook rules changed mid-run. Existing governed workbooks can adopt it with [`docs/self-improvement-memory.md`](docs/self-improvement-memory.md). Write-only during runs, bounded, off by default.
 
 ## What this won't do (limitations)
 
@@ -94,7 +94,7 @@ Full troubleshooting table: [`governed-excel-agent-setup.md`](governed-excel-age
 governed-excel-agent-setup.md         The headline: one attachment builds the whole workbook (M365)
 governed-excel-agent-setup-neutral.md Platform-neutral variant: manual fallbacks, untested environments
 docs/governed-workflows-guide.md      Canonical guide text (embedded verbatim in both setup files)
-docs/self-improvement-memory.md       Optional SIM module: Lessons log schema and operating rules
+docs/self-improvement-memory.md       Standalone SIM add-on for existing governed workbooks
 docs/images/architecture.png          Framework architecture diagram (v1.4)
 examples/                             Filled-in playbook + a complete worked run
 templates/                            Machine-readable templates (digest, handoff, context pack, tracker schema)

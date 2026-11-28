@@ -11,7 +11,7 @@
 2. **Attach this file** to your prompt.
 3. Send: **"Run the setup in the attached file. My objective: [the outcome you need, one sentence]. My data: [where it lives, or 'no external data']."**
 
-Optional: **"existing workbook"** (your tabs stay untouched) and **"enable SIM"** (optional self-improvement memory, `docs/self-improvement-memory.md`).
+Optional: **"existing workbook"** (your tabs stay untouched) and **"enable SIM"** (activates the embedded optional self-improvement memory module).
 
 ## Troubleshooting
 
@@ -27,15 +27,16 @@ Optional: **"existing workbook"** (your tabs stay untouched) and **"enable SIM"*
 
 ```
 You are setting up a governed agentic-workflow workbook on a platform other
-than Microsoft 365. The attached file has two parts: this prompt (top) and the
-GOVERNANCE GUIDE (below the divider marked "GUIDE - SOURCE TEXT"). The guide's
-rules are platform-agnostic; its automation machinery is M365-only, so this
-setup uses MANUAL FALLBACKS throughout. Execute these steps in order. If
-anything is ambiguous, stop and ask me.
+than Microsoft 365. The attached file has three parts: this prompt (top), the
+GOVERNANCE GUIDE (below the divider marked "GUIDE - SOURCE TEXT"), and the
+OPTIONAL SIM MODULE after the guide. The guide's rules are platform-agnostic;
+its automation machinery is M365-only, so this setup uses MANUAL FALLBACKS
+throughout. Execute these steps in order. If anything is ambiguous, stop and
+ask me. SIM remains OFF unless I explicitly said "enable SIM".
 
 1. CLARIFY ONLY IF MISSING. You need: the outcome I need (restate task lists
    as outcomes and confirm your restatement in the plan), blank or existing
-   workbook, and my data situation. If I said "enable SIM", note it for step 4.
+   workbook, and my data situation. If I said "enable SIM", note it for step 3.
 
 2. PROPOSE ONE PLAN - do not build yet. Present a single consolidated proposal:
    - Objective restated as an outcome in one sentence
@@ -61,7 +62,8 @@ anything is ambiguous, stop and ask me.
       framework tabs alongside mine; never rename or restructure my tabs.
    b. Populate rule tabs from the GUIDE section (do NOT copy this prompt):
       Protocol <- LAYER 1 (PROTO-1 through PROTO-8), verbatim, IDs intact
-      Runtime  <- LAYER 2 (RUN-1 through RUN-12), verbatim, IDs intact
+      Runtime  <- LAYER 2 (RUN-1 through RUN-12), verbatim, IDs intact;
+                 if SIM, append the OPTIONAL SIM MODULE verbatim
       Playbook <- LAYER 3 + the approved playbook draft, verbatim
    c. Working tabs, exact header rows (row 1):
       - Tracker:     ItemID | Status | BatchNo | Phase | KeyFields | NextAction | ErrorCode | Attempts
@@ -120,7 +122,7 @@ anything is ambiguous, stop and ask me.
 # Governed Long-Running Workflows in Excel Agent Mode
 ### Combined protocol + runtime + playbook guide (single-file edition)
 
-**Generated from:** a generic governed-workflow protocol + the excel-single-agent-context skill — merged for direct consumption by Microsoft 365 Copilot agent mode in Excel ("Edit with Copilot").
+**Generated from:** a generic governed-workflow protocol + the excel-single-agent-context skill — combined for direct consumption by Microsoft 365 Copilot agent mode in Excel ("Edit with Copilot").
 
 **Loading this document:** the usual path is `governed-excel-agent-setup.md` (M365 setup prompt + this guide embedded — one attachment). A platform-neutral variant, `governed-excel-agent-setup-neutral.md`, ships the same rules with manual fallbacks for non-M365 environments (untested). Manual alternative: paste each layer into its own workbook tab (`Protocol`, `Runtime`, `Playbook`; one tab per layer, never one per section). Either way, the workbook tabs are the durable store — chat attachments expire. Batches never read this document wholesale; `ContextPack` quotes exactly the sections a batch needs (see RUN-1).
 
@@ -238,7 +240,7 @@ The same state-as-memory paradigm applies to how the human supervises runs — s
 
 Rules:
 - At setup, the agent proposes the tab set from the user's stated objective — core tabs always, conditional tabs with a one-line justification each — and the user confirms before anything is built.
-- **Lazy creation:** if a run later crosses a trigger above (e.g. a source is added mid-run, a phase completes, SIM is enabled), the agent creates the matching tab at that point with its standard schema — never before. `Lessons` schema and operating rules: `docs/self-improvement-memory.md`.
+- **Lazy creation:** if a run later crosses a trigger above (e.g. a source is added mid-run, a phase completes, SIM is enabled), the agent creates the matching tab at that point with its standard schema — never before. `Lessons` schema and operating rules: the optional SIM module embedded in both setup files and appended to `Runtime` when enabled. Existing governed workbooks can adopt it with `docs/self-improvement-memory.md`.
 - Core tabs are never optional: resume safety (RUN-6) and checkpointing depend on them. A build that skips `Tracker`, `Digest`, or `RunControl` is not a governed run.
 - **Existing-workbook adoption:** when the user adopts the framework into an existing workbook, the agent inventories the user's tabs first, maps the user's data as the first staged source, never renames or restructures user tabs, and adds framework tabs alongside. Conflicting tab names are resolved by asking the user, never by overwriting.
 
@@ -255,7 +257,7 @@ The agent reads `ContextPack` and the latest `Digest` entry — never the full `
 
 `RunID | PlaybookVersion | WorkbookVersion | Objective | DoneDefinition | ApprovalProfile | SimEnabled | StartedAt | LastCheckpointAt | RunStatus | CurrentPhase | CurrentBatch | TriggeredBy | OutputLocation`
 
-- `ApprovalProfile` holds the PROTO-3 choice (A/B/C). `SimEnabled` (TRUE/FALSE, default FALSE) records whether self-improvement memory is active (`docs/self-improvement-memory.md`). `LastCheckpointAt` updates with every Digest entry — a stale value signals an interrupted run.
+- `ApprovalProfile` holds the PROTO-3 choice (A/B/C). `SimEnabled` (TRUE/FALSE, default FALSE) records whether self-improvement memory is active. The complete SIM module is appended to `Runtime` when enabled; the standalone add-on is `docs/self-improvement-memory.md`. `LastCheckpointAt` updates with every Digest entry — a stale value signals an interrupted run.
 - `DoneDefinition` is the goal contract: one measurable sentence defining "done" (e.g. "all pairs reconciled, breaks ≥ 50k routed to review, zero unclassified errors"). The agent proposes it from the user's objective at setup; the user confirms or edits it. **The agent may never edit its own DoneDefinition** — changes go through escalation. When DoneDefinition is met, the agent issues the final Handoff (RUN-8) and requests human acceptance; it does not self-declare success.
 
 ## RUN-4. Status state machine (fixed vocabulary — never invent new values)
@@ -430,6 +432,82 @@ Task-specific sections, added per model. Authoring rules:
 
 ---
 
-*End of document. Version: merged-1.4*
+*End of document. Version: v1.4*
+
+</details>
+
+---
+
+<details>
+<summary><strong>OPTIONAL SIM MODULE — append to Runtime only when SIM is enabled</strong></summary>
+
+# Self-Improvement Memory (SIM) — optional module
+
+**Default: OFF.** This module adds a structured record of *why* the playbook changed during a run — problem, rationale, prediction, outcome — so the reasoning behind harness edits survives the chat that made them. Inspired by *Self-Improvement Memory Enables Continual Recursive Self-Improvement* (Yu et al., arXiv:2611.18856), adapted for a single-agent, single-context-window environment.
+
+Nothing in this module changes the default setup or run behaviour. Enable it per workbook; leave it off and the framework runs exactly as documented in the guide.
+
+## Use with a new workbook
+
+The complete module is embedded in both setup files. Say **"enable SIM"** when running the setup prompt. On confirmation, the agent appends this module to the `Runtime` tab, sets `RunControl!SimEnabled = TRUE`, and creates the `Lessons` tab. Once staged, the workbook is the durable source — the setup attachment is no longer required for SIM operation.
+
+## Apply to an existing governed workbook
+
+1. Open the existing workbook in its agent environment.
+2. Attach this MD file.
+3. Send: **"Apply the attached SIM module to this workbook and enable SIM."**
+
+The agent must:
+
+- Append this module verbatim to the `Runtime` tab if it is not already present; never duplicate it.
+- Create `Lessons` if missing, using the schema below; never overwrite an existing log.
+- Set `RunControl!SimEnabled = TRUE` on the current run row.
+- Leave the goal contract, tracker history, playbook and existing outputs unchanged.
+- Report the `RunID`, whether `Runtime` and `Lessons` were added or already present, and the resulting `SimEnabled` value.
+
+Future sessions read the staged `Runtime` rules; this attachment is not needed again unless the module itself is being updated.
+
+## Enable / disable
+
+- **At setup:** say **"enable SIM"**. The agent stages this module, sets `RunControl!SimEnabled = TRUE`, and creates `Lessons`.
+- **Mid-run:** apply the existing-workbook procedure above. The agent stages the module if needed, sets `SimEnabled = TRUE`, and lazy-creates `Lessons` at that point.
+- **Disable:** set `SimEnabled = FALSE`. The log and staged module are preserved; appending stops.
+
+## The `Lessons` tab
+
+One row per entry, fixed columns — no free-text essays:
+
+```
+EntryID | CreatedAt | RunID | SectionID | Problem | Rationale | Prediction | Outcome | Context
+```
+
+- **SectionID:** the PLAY/RUN section the entry concerns.
+- **Problem:** the failure or gap that prompted the edit (one sentence).
+- **Rationale:** why this edit, including alternatives considered and rejected.
+- **Prediction:** what the edit was expected to change.
+- **Outcome:** what actually happened, once observed — including regressions and misses. Failed attempts stay in the log; they are part of the record.
+- **Context:** conditions the edit was validated under (phase, batch range, data shape).
+
+## Operating rules
+
+1. **Append triggers.** Append an entry whenever the agent edits Layer 3 mid-run (RUN-5 P4: hardening additions, repairs, removals). Routine batch execution never logs.
+2. **Write-only during runs.** The agent appends but never re-reads the full log mid-run — a growing full-read log is a context-budget leak. Reads happen only at phase transitions (RUN-5 P3, where a fresh session already resets context) or when the user explicitly asks.
+3. **Bounded size.** After 20 entries, older entries move to `Cold` (RUN-5 P5). The live log stays small; history is preserved for later review.
+4. **Every entry carries `EvidenceRef`-compatible pointers** (SectionID + batch/batch range) so entries join up with the output audit trail (Layer 3 authoring rules).
+5. **The log never overrides the goal contract.** Entries record reasoning about playbook edits; `DoneDefinition` remains agent-read-only (RUN-3).
+
+## What this module is not
+
+- Not a second memory channel for task state — Tracker/Digest/RunControl remain the only run state (PROTO-1).
+- Not a guarantee of improvement. The source study shows benefit in optimizer loops with a dedicated optimizer; a single task-solving agent gets the *record-keeping discipline*, and the value is realised later — when a human or a future harness optimizer distils the log into playbook or guide revisions.
+
+## Attribution
+
+This module is an independent adaptation of *Self-Improvement Memory Enables Continual Recursive Self-Improvement* by Xin Yu, Fei Xia, Jiaqi Pan, Youbao Tang, Chengzhi Liu, Adams Yu, Sicong Jiang, Yanfei Chen, Lingzhou Xue and Ting Yu (2026), arXiv:2611.18856.
+
+Paper: https://arxiv.org/abs/2611.18856
+Project: https://lucasxinyu.github.io/sim/
+
+It adapts the SIM record-keeping concept for a single-agent Excel workflow. It is not the authors' implementation, is not affiliated with or endorsed by the authors, and does not reproduce their optimizer loop or evaluation results.
 
 </details>

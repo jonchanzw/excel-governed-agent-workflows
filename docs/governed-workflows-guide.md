@@ -1,7 +1,7 @@
 # Governed Long-Running Workflows in Excel Agent Mode
 ### Combined protocol + runtime + playbook guide (single-file edition)
 
-**Generated from:** a generic governed-workflow protocol + the excel-single-agent-context skill — merged for direct consumption by Microsoft 365 Copilot agent mode in Excel ("Edit with Copilot").
+**Generated from:** a generic governed-workflow protocol + the excel-single-agent-context skill — combined for direct consumption by Microsoft 365 Copilot agent mode in Excel ("Edit with Copilot").
 
 **Loading this document:** the usual path is `governed-excel-agent-setup.md` (M365 setup prompt + this guide embedded — one attachment). A platform-neutral variant, `governed-excel-agent-setup-neutral.md`, ships the same rules with manual fallbacks for non-M365 environments (untested). Manual alternative: paste each layer into its own workbook tab (`Protocol`, `Runtime`, `Playbook`; one tab per layer, never one per section). Either way, the workbook tabs are the durable store — chat attachments expire. Batches never read this document wholesale; `ContextPack` quotes exactly the sections a batch needs (see RUN-1).
 
@@ -119,7 +119,7 @@ The same state-as-memory paradigm applies to how the human supervises runs — s
 
 Rules:
 - At setup, the agent proposes the tab set from the user's stated objective — core tabs always, conditional tabs with a one-line justification each — and the user confirms before anything is built.
-- **Lazy creation:** if a run later crosses a trigger above (e.g. a source is added mid-run, a phase completes, SIM is enabled), the agent creates the matching tab at that point with its standard schema — never before. `Lessons` schema and operating rules: `docs/self-improvement-memory.md`.
+- **Lazy creation:** if a run later crosses a trigger above (e.g. a source is added mid-run, a phase completes, SIM is enabled), the agent creates the matching tab at that point with its standard schema — never before. `Lessons` schema and operating rules: the optional SIM module embedded in both setup files and appended to `Runtime` when enabled. Existing governed workbooks can adopt it with `docs/self-improvement-memory.md`.
 - Core tabs are never optional: resume safety (RUN-6) and checkpointing depend on them. A build that skips `Tracker`, `Digest`, or `RunControl` is not a governed run.
 - **Existing-workbook adoption:** when the user adopts the framework into an existing workbook, the agent inventories the user's tabs first, maps the user's data as the first staged source, never renames or restructures user tabs, and adds framework tabs alongside. Conflicting tab names are resolved by asking the user, never by overwriting.
 
@@ -136,7 +136,7 @@ The agent reads `ContextPack` and the latest `Digest` entry — never the full `
 
 `RunID | PlaybookVersion | WorkbookVersion | Objective | DoneDefinition | ApprovalProfile | SimEnabled | StartedAt | LastCheckpointAt | RunStatus | CurrentPhase | CurrentBatch | TriggeredBy | OutputLocation`
 
-- `ApprovalProfile` holds the PROTO-3 choice (A/B/C). `SimEnabled` (TRUE/FALSE, default FALSE) records whether self-improvement memory is active (`docs/self-improvement-memory.md`). `LastCheckpointAt` updates with every Digest entry — a stale value signals an interrupted run.
+- `ApprovalProfile` holds the PROTO-3 choice (A/B/C). `SimEnabled` (TRUE/FALSE, default FALSE) records whether self-improvement memory is active. The complete SIM module is appended to `Runtime` when enabled; the standalone add-on is `docs/self-improvement-memory.md`. `LastCheckpointAt` updates with every Digest entry — a stale value signals an interrupted run.
 - `DoneDefinition` is the goal contract: one measurable sentence defining "done" (e.g. "all pairs reconciled, breaks ≥ 50k routed to review, zero unclassified errors"). The agent proposes it from the user's objective at setup; the user confirms or edits it. **The agent may never edit its own DoneDefinition** — changes go through escalation. When DoneDefinition is met, the agent issues the final Handoff (RUN-8) and requests human acceptance; it does not self-declare success.
 
 ## RUN-4. Status state machine (fixed vocabulary — never invent new values)
@@ -311,4 +311,4 @@ Task-specific sections, added per model. Authoring rules:
 
 ---
 
-*End of document. Version: merged-1.4*
+*End of document. Version: v1.4*

@@ -4,11 +4,31 @@
 
 Nothing in this module changes the default setup or run behaviour. Enable it per workbook; leave it off and the framework runs exactly as documented in the guide.
 
+## Use with a new workbook
+
+The complete module is embedded in both setup files. Say **"enable SIM"** when running the setup prompt. On confirmation, the agent appends this module to the `Runtime` tab, sets `RunControl!SimEnabled = TRUE`, and creates the `Lessons` tab. Once staged, the workbook is the durable source — the setup attachment is no longer required for SIM operation.
+
+## Apply to an existing governed workbook
+
+1. Open the existing workbook in its agent environment.
+2. Attach this MD file.
+3. Send: **"Apply the attached SIM module to this workbook and enable SIM."**
+
+The agent must:
+
+- Append this module verbatim to the `Runtime` tab if it is not already present; never duplicate it.
+- Create `Lessons` if missing, using the schema below; never overwrite an existing log.
+- Set `RunControl!SimEnabled = TRUE` on the current run row.
+- Leave the goal contract, tracker history, playbook and existing outputs unchanged.
+- Report the `RunID`, whether `Runtime` and `Lessons` were added or already present, and the resulting `SimEnabled` value.
+
+Future sessions read the staged `Runtime` rules; this attachment is not needed again unless the module itself is being updated.
+
 ## Enable / disable
 
-- **At setup:** say "enable SIM" when running the setup prompt. The agent sets `RunControl!SimEnabled = TRUE` and creates the `Lessons` tab (RUN-1).
-- **Mid-run:** say "enable SIM". The agent sets `SimEnabled = TRUE` and lazy-creates `Lessons` at that point.
-- **Disable:** set `SimEnabled = FALSE`. The log is preserved; appending stops.
+- **At setup:** say **"enable SIM"**. The agent stages this module, sets `RunControl!SimEnabled = TRUE`, and creates `Lessons`.
+- **Mid-run:** apply the existing-workbook procedure above. The agent stages the module if needed, sets `SimEnabled = TRUE`, and lazy-creates `Lessons` at that point.
+- **Disable:** set `SimEnabled = FALSE`. The log and staged module are preserved; appending stops.
 
 ## The `Lessons` tab
 
@@ -37,3 +57,12 @@ EntryID | CreatedAt | RunID | SectionID | Problem | Rationale | Prediction | Out
 
 - Not a second memory channel for task state — Tracker/Digest/RunControl remain the only run state (PROTO-1).
 - Not a guarantee of improvement. The source study shows benefit in optimizer loops with a dedicated optimizer; a single task-solving agent gets the *record-keeping discipline*, and the value is realised later — when a human or a future harness optimizer distils the log into playbook or guide revisions.
+
+## Attribution
+
+This module is an independent adaptation of *Self-Improvement Memory Enables Continual Recursive Self-Improvement* by Xin Yu, Fei Xia, Jiaqi Pan, Youbao Tang, Chengzhi Liu, Adams Yu, Sicong Jiang, Yanfei Chen, Lingzhou Xue and Ting Yu (2026), arXiv:2611.18856.
+
+Paper: https://arxiv.org/abs/2611.18856
+Project: https://lucasxinyu.github.io/sim/
+
+It adapts the SIM record-keeping concept for a single-agent Excel workflow. It is not the authors' implementation, is not affiliated with or endorsed by the authors, and does not reproduce their optimizer loop or evaluation results.
