@@ -1,7 +1,7 @@
 # Governed Long-Running Workflows in Excel Agent Mode
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-merged--1.4-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v1.4-blue.svg)](CHANGELOG.md)
 
 **Attach one file. Copilot agent mode builds the whole governed-workflow workbook for you.**
 
