@@ -3,7 +3,7 @@
 
 **Generated from:** a generic governed-workflow protocol + the excel-single-agent-context skill — combined for direct consumption by Microsoft 365 Copilot agent mode in Excel ("Edit with Copilot").
 
-**Loading this document:** the usual path is `governed-excel-agent-setup.md` (M365 setup prompt + this guide embedded — one attachment). A platform-neutral variant, `governed-excel-agent-setup-neutral.md`, ships the same rules with manual fallbacks for non-M365 environments (untested). Manual alternative: paste each layer into its own workbook tab (`Protocol`, `Runtime`, `Playbook`; one tab per layer, never one per section). Either way, the workbook tabs are the durable store — chat attachments expire. Batches never read this document wholesale; `ContextPack` quotes exactly the sections a batch needs (see RUN-1).
+**Loading this document:** the usual path is `governed-excel-agent-setup.md` (M365 setup prompt + this guide + optional governed-memory module — one attachment). A platform-neutral variant, `governed-excel-agent-setup-neutral.md`, ships the same rules with manual fallbacks for non-M365 environments (untested). Manual alternative: stage Protocol and Runtime as separate blocks on `Governance` and task-specific PLAY sections on `Playbook` (never one worksheet per section). Either way, the workbook is the durable store — chat attachments expire. Batches never read this document wholesale; `ContextPack` quotes exactly the sections a batch needs (see RUN-1).
 
 **ID scheme:** `PROTO-n` = orchestration rules · `RUN-n` = workbook runtime rules · `PLAY-x` = task-specific playbook sections (added per model). Rule IDs are stable — playbooks and prompts reference rules by ID, never by paraphrase.
 
@@ -11,7 +11,7 @@
 
 ---
 
-# LAYER 1 — PROTOCOL (`Protocol` tab)
+# LAYER 1 — PROTOCOL (Protocol block on `Governance`)
 
 ## PROTO-1. Core paradigm
 
@@ -75,9 +75,9 @@ Record any unresolved conflict as an exception and stop at the affected decision
 
 ## PROTO-6. Layer responsibilities
 
-- **Protocol layer (this tab):** objective, scope, autonomy profile, loop, brakes, approval gates, reporting cadence, stop conditions, final report.
-- **Runtime layer (`Runtime` tab):** workbook state, context-pack construction, batch execution mechanics, status transitions, validation recording, retry handling, restart safety.
-- **Playbook layer (`Playbook` tab):** domain calculations, classifications, source hierarchy, business decisions. Domain profiles (e.g. validation or materiality rules for a specific reporting regime) live here, referenced by ID — never inflate the runtime layer with domain content.
+- **Protocol layer (Protocol block on `Governance`):** objective, scope, autonomy profile, loop, brakes, approval gates, reporting cadence, stop conditions, final report.
+- **Runtime layer (Runtime block on `Governance`):** workbook state, context-pack construction, batch execution mechanics, status transitions, validation recording, retry handling, restart safety.
+- **Playbook layer (`Playbook` worksheet):** domain calculations, classifications, source hierarchy, business decisions. Domain profiles (e.g. validation or materiality rules for a specific reporting regime) live here, referenced by ID — never inflate the runtime layer with domain content.
 
 ## PROTO-7. Operating context: chat, projects, and mobile control plane
 
@@ -91,53 +91,60 @@ The same state-as-memory paradigm applies to how the human supervises runs — s
 
 **Every agent action must trace to the goal contract.** Before executing, validating, repairing, or escalating, the agent must be able to name which `DoneDefinition` clause the action serves. Actions that serve no named clause — generic diagnostics, speculative checks, cosmetic rework — are omitted, not performed. This rule governs the two recurring failure modes of unattended agents: diligence theatre (actions performed to appear thorough, RUN-5 P4) and scope drift (work the goal never asked for). When the trace is unclear, that is an ambiguous branch — escalate per RUN-7, do not guess.
 
+## PROTO-9. Memory relevance
+
+**Every Memory entry must trace to the goal contract or a named risk against `DoneDefinition`.** Entries serving no named clause — status restatements, speculative notes or cosmetic observations — are not recorded. If the trace is unclear, do not record; if the underlying decision is ambiguous, escalate per RUN-7.
+
 ---
 
-# LAYER 2 — RUNTIME (`Runtime` tab)
+# LAYER 2 — RUNTIME (Runtime block on `Governance`)
 
-## RUN-1. Workbook structure (tab map)
+## RUN-1. Workbook structure — worksheets for humans, named tables for agents
 
-**Core tabs (always created at setup):**
+Worksheets are human-navigation containers. Agent procedures and formulas address workbook-unique named tables/ranges, never whole worksheets or worksheet coordinates. Consolidation does not merge logical layers, state stores or access policies.
 
-| Tab | Role | Agent access |
+**Core worksheets (always created at setup):**
+
+| Worksheet | Contents | Agent access |
 |---|---|---|
-| `Protocol` / `Runtime` / `Playbook` | This document, staged | Read one section at a time, by ID — via ContextPack, not the tab directly |
-| `Tracker` | Typed workflow state (schema in RUN-2) | Read staged slices; write structured results |
-| `ContextPack` | Materialised per-batch input (formula-driven) | Read fully |
-| `Output` | Agent writes batch results here | Write only |
-| `Digest` | Machine-readable checkpoint log | Read latest; append new |
-| `RunControl` | One-row run record (RUN-3) | Read; update designated fields |
+| `Governance` | Separate Protocol and Runtime blocks; optional governed-memory module appended to Runtime | Read one rule section by ID via ContextPack, never the whole worksheet |
+| `Playbook` | Task-specific PLAY sections and Method authority blocks | Read one section by ID via ContextPack |
+| `State` | Named `RunControl`, `Tracker` and `Digest` tables; conditional `Handoff` table | Read staged/latest slices only; write designated table ranges |
+| `ContextPack` | Materialised per-batch input and optional recall slice | Read fully |
+| `Output` | Agent batch outputs | Write only |
 
-**Conditional tabs (created when the build needs them):**
+**Conditional worksheets:**
 
-| Tab | Create when | Agent access |
+| Worksheet | Create when | Named tables and access |
 |---|---|---|
-| `Staging` | The run has external sources (Power Query, attachments, connectors) | Read only |
-| `Handoff` | The run has more than one phase | Read latest; append new |
-| `Cold` | The first item reaches `Done` | No access |
-| `Lessons` | Self-improvement memory is enabled (`SimEnabled = TRUE`, RUN-3) | Append during runs; read only at phase transitions or on user request |
+| `Staging` | The run has external sources | Source-specific tables; read only |
+| `Memory` | Governed memory is enabled | One unified `Memory` table with `LESSON | THRESHOLD | FIX | INTERPRETATION` record types |
+| `Cold` | The first item reaches Done or Memory rolls over | `ColdItems` and conditional `ColdMemory`, retaining their source schemas; no direct agent browsing |
 
 Rules:
-- At setup, the agent proposes the tab set from the user's stated objective — core tabs always, conditional tabs with a one-line justification each — and the user confirms before anything is built.
-- **Lazy creation:** if a run later crosses a trigger above (e.g. a source is added mid-run, a phase completes, SIM is enabled), the agent creates the matching tab at that point with its standard schema — never before. `Lessons` schema and operating rules: the optional SIM module embedded in both setup files and appended to `Runtime` when enabled. Existing governed workbooks can adopt it with `docs/self-improvement-memory.md`.
-- Core tabs are never optional: resume safety (RUN-6) and checkpointing depend on them. A build that skips `Tracker`, `Digest`, or `RunControl` is not a governed run.
-- **Existing-workbook adoption:** when the user adopts the framework into an existing workbook, the agent inventories the user's tabs first, maps the user's data as the first staged source, never renames or restructures user tabs, and adds framework tabs alongside. Conflicting tab names are resolved by asking the user, never by overwriting.
+- `Handoff` is a named table on `State`, created lazily for multi-phase runs; it is not a separate worksheet.
+- The unified `Memory` table stores all reasoning types. Type-specific validation, recall and per-category caps remain distinct even though storage is unified. Recall never materialises `LESSON` records.
+- `ColdItems` and `ColdMemory` retain their source schemas. `ColdMemory` retains the full unified Memory schema and per-category rollover history.
+- Tables that append independently use separate column regions and may not insert whole worksheet rows or columns (RUN-5 P11).
+- Core worksheets are never optional. A build that skips RunControl, Tracker or Digest is not a governed run.
+- Existing-workbook adoption inventories user tabs first, never renames or restructures user tabs, and resolves conflicts by asking. Framework table names must be unique.
+- The agent reads ContextPack and the latest Digest entry — never full State, Memory, Governance or workbook ranges.
 
-The agent reads `ContextPack` and the latest `Digest` entry — never the full `Tracker`, rule tabs, or workbook.
-
-## RUN-2. Tracker schema (typed columns only — no prose)
+## RUN-2. Tracker schema (`Tracker` table on `State`)
 
 `ItemID | Status | BatchNo | Phase | KeyFields | NextAction | ErrorCode | Attempts`
 
-- One row per work item. All writes in structured form; narrative history is forbidden in tracker cells.
-- `Attempts` counts retries; drives the retry budget (RUN-7).
+- One row per work item. All writes in structured form; narrative history is forbidden.
+- `Attempts` counts retries and drives the retry budget (RUN-7).
 
-## RUN-3. Run record (`RunControl` tab, one row per run)
+## RUN-3. Run record (`RunControl` table on `State`, one row per run)
 
-`RunID | PlaybookVersion | WorkbookVersion | Objective | DoneDefinition | ApprovalProfile | SimEnabled | StartedAt | LastCheckpointAt | RunStatus | CurrentPhase | CurrentBatch | TriggeredBy | OutputLocation`
+`RunID | PlaybookVersion | WorkbookVersion | Objective | DoneDefinition | ApprovalProfile | MemoryEnabled | StartedAt | LastCheckpointAt | RunStatus | CurrentPhase | CurrentBatch | TriggeredBy | OutputLocation`
 
-- `ApprovalProfile` holds the PROTO-3 choice (A/B/C). `SimEnabled` (TRUE/FALSE, default FALSE) records whether self-improvement memory is active. The complete SIM module is appended to `Runtime` when enabled; the standalone add-on is `docs/self-improvement-memory.md`. `LastCheckpointAt` updates with every Digest entry — a stale value signals an interrupted run.
-- `DoneDefinition` is the goal contract: one measurable sentence defining "done" (e.g. "all pairs reconciled, breaks ≥ 50k routed to review, zero unclassified errors"). The agent proposes it from the user's objective at setup; the user confirms or edits it. **The agent may never edit its own DoneDefinition** — changes go through escalation. When DoneDefinition is met, the agent issues the final Handoff (RUN-8) and requests human acceptance; it does not self-declare success.
+- `ApprovalProfile` holds the PROTO-3 choice (A/B/C).
+- `MemoryEnabled` is TRUE/FALSE, default FALSE. The complete governed-memory module is appended to the Runtime block on Governance when enabled; the unified table lives on Memory. The standalone add-on is `docs/governed-memory.md`.
+- `LastCheckpointAt` updates with every Digest entry; a stale value signals an interrupted run.
+- `DoneDefinition` is the goal contract: one measurable sentence defining done. The agent proposes it from the objective and the user confirms or edits it. **The agent may never edit its own DoneDefinition** — changes escalate. When it is met, the agent issues the final Handoff (RUN-8) and requests human acceptance; it does not self-declare success.
 
 ## RUN-4. Status state machine (fixed vocabulary — never invent new values)
 
@@ -155,7 +162,9 @@ Rules:
 
 ## RUN-5. Core execution patterns
 
-**P1. Context pack per batch — formula-driven by default.** `ContextPack` materialises ONLY: the one relevant PLAY/RUN section (quoted verbatim), tracker rows where `Status = Ready` for this batch, the output schema for this step, and the latest Digest entry. All rule content reaches the agent via the context pack — never read from the rule tabs directly. The pack is built at setup as live formulas (FILTER on `Tracker`, rule lookup by ID) so per-batch assembly is deterministic, not agent-assembled (P6). **Escape hatch:** after two failed construction attempts, leave a manual-filter note on the tab and continue with agent-assembled packs — never block setup on formula construction.
+**P1. Context pack per batch — formula-driven by default.** ContextPack materialises ONLY: the one relevant PLAY/RUN section (quoted verbatim), Tracker rows where Status=Ready for this batch, output schema, latest Digest entry, run identity and, when memory is enabled, the optional recall slice below. All rule content reaches the agent via ContextPack — never read from Governance/Playbook directly. The pack is built as live formulas using workbook-level table names so per-batch assembly is deterministic (P6). **Escape hatch:** after two failed construction attempts, leave a manual-filter note and continue with agent-assembled packs — never block setup on formula construction.
+
+**Optional recall slice — memory-enabled runs only.** Up to K entries from the Memory and ColdMemory tables where Type is THRESHOLD, FIX or INTERPRETATION, matching exact keywords from the current PLAY section or batch KeyFields, sorted CreatedAt descending; formula-built (SEARCH/FILTER + SORTBY), K sized per P8. LESSON records are excluded. Entries whose PlaybookVersion is superseded are excluded. Recalled entries never override current PLAY; on a method-authority mismatch, PLAY wins and the mismatch escalates per RUN-7. No BM25, embeddings, semantic ranking, LESSON recall or full-store materialisation. On construction failure the P1 escape hatch applies.
 
 **P2. Bounded rolling digest.** After each batch, append one machine-readable Digest entry (template in RUN-8). Bounded size is mandatory: summaries that grow with events recreate the overflow problem. The format never changes; field-level list lengths follow the adaptive sizing rule (RUN-5 P8).
 
@@ -163,10 +172,10 @@ Rules:
 
 **P4. Mechanical validation gates — every layer traces to the goal contract.** Every output schema has strict columns, allowed values, required fields — enforced by formulas/data validation on `Output` BEFORE the agent reviews results. Failures return as a mini-batch: failed rows + error codes only. The playbook defines additional validation layers per output schema (referential, calculation, reconciliation, business-rule, reasonableness, presentation — as the domain requires); the runtime enforces that they run. Three disciplines:
 1. **Validation relevance.** Every layer must trace to a named risk against a `DoneDefinition` clause, and the playbook must state what each layer protects. Generic diagnostics (formula health, readback checks, trivial arithmetic) performed without that trace are validation theatre — a RUN-11 anti-pattern, not diligence (PROTO-8).
-2. **Mid-run hardening.** The agent may strengthen Layer 3 mid-run — adding goal-traced layers as it learns the data. Every edit is logged (Output `EvidenceRef`; a `Lessons` entry if SIM is enabled) and is reversible via the state manifest. Automation consequences follow PROTO-3: unlock at batch boundaries; on loss of the precondition, A/B downgrade immediately, C halts — after the repair ladder below.
+2. **Mid-run hardening.** The agent may strengthen Layer 3 mid-run — adding goal-traced layers as it learns the data. Every edit is logged (Output `EvidenceRef`; a `LESSON` Memory entry if memory is enabled) and is reversible via the state manifest. Automation consequences follow PROTO-3: unlock at batch boundaries; on loss of the precondition, A/B downgrade immediately, C halts — after the repair ladder below.
 3. **Repair ladder (validation layer structurally broken, e.g. source column moved, formula broken, range no longer covers the batch):** diagnose → reconfigure in place protecting the SAME named risk and `DoneDefinition` trace → re-prove on the current batch at the batch boundary before advancing. **One repair cycle only** — a second structural failure is a decision-class escalation (RUN-7). Repair may restore or strengthen a check, **never weaken it**: loosening criteria until failures disappear is validation theatre and triggers an immediate decision-class halt. A genuinely obsolete layer (its risk no longer exists) may be removed with a logged rationale, provided at least one goal-traced layer remains. Items failing a check is normal validation work — the ladder applies only when the check itself cannot run.
 
-**P5. Hot vs. cold.** Current batch and open decisions live on hot tabs; completed items move to `Cold`.
+**P5. Hot vs. cold.** Current work lives in the hot tables on State and Memory. Completed items move to ColdItems. Memory rollover moves the oldest LESSON or decision-type records to ColdMemory only when their respective live-category cap is exceeded. ColdItems and ColdMemory retain separate schemas.
 
 **P6. Deterministic steps live outside the prompt.** "If column = X, set status = Y" belongs in formulas or Office Scripts — never in agent prompts. The automation engine (formula-driven context packs, formula-computed STATUS and gates) is the standing application of this rule: wherever a judgment can be mechanised, mechanise it.
 
@@ -200,7 +209,9 @@ Large extractions go through FILTER or batched ranges — never a single unbound
 - A re-run must be safe to execute twice: outputs keyed by `ItemID` — duplicates overwrite, never append.
 - Resume never depends on chat attachments: expired sources follow the P9 re-provision protocol before those rows retry.
 - Only one session operates the workbook at a time; a second session finding an active run (fresh `LastCheckpointAt`) must not process rows.
-- **State manifest = rollback anchor.** RunControl + Tracker + Digest together form the state manifest: every escalated item's pre-batch state is reconstructable from it, and any Layer 3 edit (RUN-5 P4) is reversible against it. Rollback of an escalated item restores its pre-batch state and quarantines its outputs; only the human authorises rollback, via the final Handoff register (RUN-8).
+- **State manifest = rollback anchor.** RunControl + Tracker + Digest together form the state manifest: every escalated item's pre-batch state is reconstructable from it, and any Layer 3 edit (RUN-5 P4) is reversible against it. Rollback restores pre-batch state and quarantines outputs; only the human authorises rollback via the final Handoff register (RUN-8).
+- **Portable export on request.** On user request at final Handoff, emit a values-only export of the state manifest + final Handoff + Memory when memory is enabled. Default: markdown tables written to OutputLocation; CSV on request. Key by existing stable IDs (RunID / ItemID / CheckpointID / MemoryID / DecisionID). No typed schema or format-stability guarantee is made until a consumer exists.
+- **ResumeNote is auxiliary.** At any halt, the Digest entry gains the bounded line defined in RUN-8. Resume from state alone must succeed with that line absent (RUN-8).
 
 ## RUN-7. Error taxonomy and escalation
 
@@ -222,10 +233,10 @@ Large extractions go through FILTER or batched ranges — never a single unbound
 
 Anything not triggered above rolls forward automatically, per the autonomy profile.
 
-## RUN-8. Templates (machine-readable — one row per entry, fixed fields)
+## RUN-8. Templates (machine-readable named tables — fixed fields)
 
-**Digest entry (per batch, appended to `Digest`):**
-```
+**Digest entry (Digest table on State, appended after every batch):**
+```text
 STATUS: Batch {N} of {total} | {pct}% complete ({done} of {items}) | {breaks} flagged | decisions: {none | n}
 RunID | CheckpointID | CheckpointType=BATCH | Phase | BatchNo
 CompletedCount | FailedCount | PendingCount | ExceptionCount
@@ -234,26 +245,35 @@ DecisionRequired: {none | description} | DecisionCode
 ObservedDuration | ObservedFailureMode | RecommendedNextBatchSize
 NextSectionID | NextBatchNo | CreatedAt
 ```
-- The `STATUS` line is plain language, first, so a supervisor can read the bottom row of `Digest` on a phone. The percentage is **formula-computed** from Tracker statuses (`Done + Validated + Cold` over total rows) — never agent-estimated (RUN-5 P6).
+- STATUS is plain language, first. Percentage is formula-computed from Tracker statuses — never agent-estimated (RUN-5 P6).
+- At any halt append one bounded ResumeNote (maximum three rendered lines):
+  `IN FLIGHT: {what was in flight} | PAUSED: {why} | NEXT: {first action on resume}`
+  It is auxiliary only; resume must succeed without it (RUN-6).
 
-**Handoff record (per phase end, appended to `Handoff`):**
-```
+**Handoff record (conditional Handoff table on State):**
+```text
 RunID | CheckpointID | CheckpointType=HANDOFF | FromPhase | ToPhase | CreatedAt
 CompletedCount | BatchRange {a–b}
 PendingCount + ItemIDs sized to headroom; if truncated "+N more, see Tracker Status=Ready, BatchNo>{b}"
-Anomalies: {anything the next phase must know, including Layer 3 additions/repairs under Profile C; if none, "none"}
+Anomalies: {anything the next phase must know; if none, "none"}
 DecisionRequired: {none | description + required input}
 ```
-- **Final Handoff = final report.** When `DoneDefinition` (RUN-3) is met, the last Handoff entry doubles as the run's final report: append three lines — goal met (yes/no against DoneDefinition), exception total, decisions made — then the **consolidated exception register** (one line per open escalated item: ItemID, trigger, gap, current state, rollback path per RUN-6), and request human acceptance. Acceptance includes explicitly clearing or rolling back each open escalation. No separate report format.
+- **Final Handoff = final report.** Append GoalMet against DoneDefinition, ExceptionTotal, DecisionsMade, then the consolidated exception register (`ItemID | Trigger | Gap | CurrentState | RollbackPath`) and request human acceptance. Acceptance clears or rolls back every open escalation.
+- **Decision register — memory-enabled runs only.** After the exception register:
+  `DecisionID | ItemID(s) | Decided | Clause | AlternativesRejected | MemoryID (if any)`
+  One line per decision-class judgement resolved during the run, including human escalation resolutions. Predefined procedure/fallback selections and bounded Agent choice are excluded; EvidenceRef method/rule ID is their complete record. Size per P8 and record truncation.
 
-**Context pack assembly (per batch):**
-```
+**ContextPack assembly (per batch):**
+```text
 1. Rule/playbook section {ID} text, verbatim
 2. Tracker rows: Status=Ready AND BatchNo={N} (formula-driven)
-3. Output schema for this step (column names + allowed values, EvidenceRef required)
+3. Output schema for this step (EvidenceRef required)
 4. Latest Digest entry
-5. RunID + PlaybookVersion (so a stale session's output can be recognised and rejected)
+5. RunID + PlaybookVersion
+6. Optional recall slice per RUN-5 P1 (memory-enabled runs only)
 ```
+
+StateExport follows RUN-6: state manifest + final Handoff + Memory when memory is enabled.
 
 ## RUN-9. Environment notes (verify in your tenant — limits vary by licence)
 
@@ -273,7 +293,7 @@ This document may live on an ephemeral filesystem or an expiring chat attachment
 - Growing summaries instead of bounded digests
 - Hard-coded batch sizes or list caps instead of headroom-based sizing
 - Truncating a list without recording how many items were cut
-- Agent reading full workbook / full tracker / rule tabs directly
+- Agent reading full worksheets/workbook instead of named bounded tables and ContextPack slices
 - Flipping status before outputs are written (breaks resume)
 - Retrying a batch with a systemic failure
 - Agent guessing at an ambiguous playbook branch instead of escalating
@@ -288,8 +308,13 @@ This document may live on an ephemeral filesystem or an expiring chat attachment
 - **Validation theatre:** diagnostics or checks with no trace to a `DoneDefinition` risk (PROTO-8, RUN-5 P4)
 - **Weakening a validation layer during repair** — loosening criteria until failures disappear (RUN-5 P4)
 - **Treating a blank read of a non-cell-resident source as empty data** instead of following the source-access ladder (RUN-5 P12)
-- **Re-reading the full `Lessons` log mid-run** — write-only during runs; reads happen at phase transitions or on request
+- **Re-reading the full `Memory` table mid-run** — bounded recall slices only; LESSON reads happen at phase transitions or on request
 - **Agent-estimated progress percentages** — STATUS is formula-computed (RUN-8)
+- **Memory slop:** entries with no goal-contract trace (PROTO-9)
+- **Recalling LESSON records into ContextPack** — recall includes decision types only
+- **Memory appends inline mid-batch** instead of at checkpoints
+- **Recalling an Atom that conflicts with current PLAY authority without escalating**
+- **Using worksheet position instead of workbook-level table names** — consolidation must not break agent navigation
 
 ## RUN-12. When to escalate to multi-agent
 
@@ -297,13 +322,18 @@ Only when the single-agent version demonstrably fails: context overflow despite 
 
 ---
 
-# LAYER 3 — PLAYBOOK (`Playbook` tab)
+# LAYER 3 — PLAYBOOK (`Playbook` worksheet)
 
 Task-specific sections, added per model. Authoring rules:
 
 - Playbook = numbered, self-contained sections (`PLAY-1`, `PLAY-2`, …). Each contains: purpose, inputs (which tracker fields), procedure, output schema reference, validation layers required (per RUN-5 P4), failure handling, and the section ID(s) it hands off to.
 - **Phase taxonomy:** phases follow `Extract → Analyse → Draft → Review`. Validation binds to phase type: Extract phases validate completeness and schema fidelity against the source; Analyse phases validate calculation and reconciliation against goal-traced risks; Draft phases validate required content and format; Review phases run the independent verification pass (RUN-5 P7). Every binding names its `DoneDefinition` clause (RUN-5 P4).
 - **EvidenceRef:** every output schema includes an `EvidenceRef` column recording the source pointer for each row (staged range, source file + record ID, or rule ID applied) — the audit trail that lets a reviewer verify any output without re-running the batch.
+- **Method authority.** Where procedural authority benefits from explicit auditability, include a short `Method authority` block in the PLAY section:
+  - **Required control:** a constraint that must remain satisfied, with its DoneDefinition clause or named risk. Existing change authority is unchanged: validation repair/strengthening follows RUN-5 P4; the agent never weakens criteria or edits DoneDefinition.
+  - **Agent choice:** bounded execution detail that does not change authorised sources, data interpretation, required controls, evidence, write scope or release gates. Ordinary records apply; no additional deviation log, decision-type Memory entry or decision-register entry is created.
+  - **Optional Default method:** retain the existing procedure as default. Define a fallback only for a documented recurring operational failure that caused unnecessary escalation or prevented the default from running. Give it a stable local method ID, explicit trigger, goal-traced validation/equivalence checks and observable acceptance result; EvidenceRef records the applied method ID. Select only a fallback explicitly defined in PLAY. Novel methods and semantic changes remain Decision-class escalations. If fallback or validation fails, escalate — no automatic chain or rollback.
+- Unlabelled instructions receive no expanded authority. Do not duplicate PROTO/RUN text or label every procedural line. Initial setups normally omit fallbacks unless recurring-failure evidence is supplied.
 - Sections must make sense read in isolation — no "as mentioned above". Context packs quote exactly one section.
 - If a section needs another section's content, restate it or reference by ID — never assume.
 - Domain profiles (validation rules, materiality thresholds, classification policies, authorised-source lists) are defined here and referenced by ID from the procedure — they are playbook content, not runtime content.
@@ -311,4 +341,4 @@ Task-specific sections, added per model. Authoring rules:
 
 ---
 
-*End of document. Version: v1.4*
+*End of document. Version: v1.5*
