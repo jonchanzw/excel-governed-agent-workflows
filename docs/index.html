@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EGAW — Long Agentic Workflows in Excel for Microsoft 365 Copilot</title>
+<meta name="description" content="Free, MIT-licensed framework for long agentic workflows in Excel with Microsoft 365 Copilot agent mode. One Markdown file builds governed, resumable batch workflows with state in the workbook and human brakes.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EGAW — Excel Governed Agent Workflows">
+<meta property="og:title" content="EGAW: Long agentic workflows in Excel, under human control">
+<meta property="og:description" content="Attach one file to Excel Copilot agent mode. Review one plan. Run long, resumable batches with state in the workbook — and human sign-off gates. MIT, free, v1.5.">
+<meta property="og:url" content="https://jonchanzw.github.io/excel-governed-agent-workflows/">
+<meta property="og:image" content="https://jonchanzw.github.io/excel-governed-agent-workflows/images/og-cover.png">
+<meta property="og:image:width" content="1536">
+<meta property="og:image:height" content="1024">
+<meta property="og:image:alt" content="EGAW v1.5 — Excel agents that stop where they should">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="EGAW: Long agentic workflows in Excel, under human control">
+<meta name="twitter:description" content="One Markdown file builds a governed, resumable workflow workbook in Excel Copilot agent mode. Free, MIT-licensed, plain Markdown you can read before running.">
+<meta name="twitter:image" content="https://jonchanzw.github.io/excel-governed-agent-workflows/images/og-cover.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23185c37'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='19' font-weight='800' fill='white' text-anchor='middle'%3EX%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #1d4ed8;
+  --primary-dark: #1e40af;
+  --accent-soft: #eff6ff;
+  --ink: #111827;
+  --ink-soft: #374151;
+  --muted: #5b6472;
+  --border: #e2e8f0;
+  --border-soft: #edf1f6;
+  --bg: #ffffff;
+  --bg-tint: #f8fafc;
+  --navy: #0f2547;
+  --excel: #185c37;
+  --radius: 12px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; }
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+img { max-width: 100%; height: auto; display: block; }
+
+/* Top bar */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(255,255,255,.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-soft);
+}
+.topbar-inner {
+  max-width: 1200px; margin: 0 auto; padding: 0 24px;
+  min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px;
+}
+.brand { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 18px; color: var(--ink); letter-spacing: -0.01em; }
+.brand:hover { text-decoration: none; }
+.brand-mark { width: 32px; height: 32px; border-radius: 8px; background: var(--excel); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; }
+.brand-ver { font-size: 11px; font-weight: 700; color: var(--primary); background: var(--accent-soft); padding: 2px 8px; border-radius: 99px; }
+.nav { display: flex; align-items: center; gap: 24px; font-size: 14.5px; font-weight: 600; }
+.nav a { color: var(--ink-soft); }
+.nav a:hover { color: var(--primary); text-decoration: none; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-weight: 700; font-size: 15px; line-height: 1.2;
+  padding: 13px 20px; border-radius: 10px; border: 1px solid transparent;
+  cursor: pointer; transition: background .15s ease, border-color .15s ease, transform .1s ease;
+  text-align: center;
+}
+.btn:hover { text-decoration: none; }
+.btn-sm { padding: 9px 15px; font-size: 14px; border-radius: 8px; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-dark { background: #111827; color: #fff; }
+.btn-dark:hover { background: #1f2937; }
+.btn-outline { background: #fff; color: var(--ink); border-color: #cbd5e1; }
+.btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+
+/* Hero */
+.hero {
+  background:
+    radial-gradient(900px 520px at 86% 20%, rgba(59,130,246,.14), transparent 65%),
+    radial-gradient(700px 480px at 8% 60%, rgba(37,99,235,.07), transparent 65%),
+    linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 68px 24px 64px;
+}
+.hero-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1.05fr 1fr; gap: 52px; align-items: center; }
+.eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--primary); }
+.hero h1 {
+  font-size: clamp(34px, 3.5vw, 48px); line-height: 1.08; font-weight: 800;
+  letter-spacing: -0.032em; margin: 16px 0 22px; color: var(--ink);
+}
+.hero h1 span { color: var(--primary); }
+.hero-lead { font-size: 18.5px; line-height: 1.62; color: var(--ink-soft); margin: 0 0 28px; max-width: 580px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.hero-actions .btn { padding: 13px 16px; }
+.hero-micro { font-size: 13.5px; color: var(--muted); margin: 0; }
+.mobile-jump { margin-top: 14px; max-width: 580px; border: 1px solid var(--border); border-radius: 10px; background: #fff; padding: 10px 14px; font-size: 14px; }
+@media (min-width: 980px) { .mobile-jump { display: none; } }
+.mobile-jump summary { font-weight: 700; color: var(--ink); cursor: pointer; }
+.mobile-jump-links { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; }
+.mobile-jump-links a { font-size: 13.5px; color: var(--primary); font-weight: 600; }
+
+.hero-card {
+  background: linear-gradient(155deg, #1e40af 0%, #1e3a8a 58%, #172554 100%);
+  border-radius: 20px; padding: 22px;
+  box-shadow: 0 28px 60px -18px rgba(30,58,138,.38), 0 8px 20px -8px rgba(15,37,71,.2);
+  color: #fff;
+}
+.hero-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+.hero-card-tag { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: rgba(255,255,255,.16); padding: 4px 10px; border-radius: 99px; color: #eff6ff; }
+.hero-card-title { font-size: 15px; font-weight: 700; color: #fff; }
+.hero-card img { border-radius: 12px; width: 100%; box-shadow: 0 8px 24px rgba(0,0,0,.22); }
+.hero-card-caption { font-size: 11.5px; line-height: 1.45; color: #bfdbfe; margin: 12px 2px 16px; }
+.hero-card-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hero-card-btns .btn { padding: 11px 8px; font-size: 12.5px; border-radius: 8px; min-height: 54px; flex-direction: column; gap: 3px; }
+.hero-card-btns .btn small { font-weight: 500; font-size: 10.5px; opacity: .82; }
+
+/* Sections */
+section.block { max-width: 1040px; margin: 0 auto; padding: 68px 24px 20px; scroll-margin-top: 84px; }
+h2.sec-title {
+  border-left: 5px solid var(--primary); padding-left: 20px;
+  font-size: clamp(26px, 3vw, 36px); line-height: 1.18; font-weight: 800;
+  letter-spacing: -0.02em; margin: 0 0 22px;
+}
+.lead { font-size: 19px; line-height: 1.62; color: var(--ink-soft); margin: 0 0 16px; }
+p { color: var(--ink-soft); }
+.small-note { font-size: 13.5px; color: var(--muted); }
+
+/* Quick answer cards */
+.qa-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--border); margin-top: 26px; gap: 1px; }
+.qa-card { background: #fff; padding: 24px; display: flex; flex-direction: column; }
+.qa-card.featured { background: #fbfdff; box-shadow: inset 0 3px 0 var(--primary); }
+.qa-badge { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; color: var(--primary); }
+.qa-card h3 { margin: 10px 0 10px; font-size: 20px; font-weight: 800; letter-spacing: -0.015em; color: var(--ink); line-height: 1.25; }
+.qa-card p { font-size: 14.5px; line-height: 1.58; margin: 0 0 12px; }
+.qa-card .spacer { flex: 1; }
+.qa-link { font-size: 14px; font-weight: 700; margin-top: 6px; overflow-wrap: anywhere; }
+
+.prompt-box {
+  margin-top: 24px; background: var(--navy); color: #fff; border-radius: var(--radius);
+  padding: 24px 28px;
+}
+.prompt-label { font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #93c5fd; margin-bottom: 10px; }
+.prompt-code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 15px; line-height: 1.6; color: #f8fafc; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); border-radius: 8px; padding: 14px 16px; overflow-wrap: anywhere; }
+.prompt-mods { margin-top: 14px; font-size: 14px; color: #dbeafe; }
+.prompt-mods code { background: rgba(255,255,255,.12); color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 12.5px; }
+
+.prereq-strip { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.prereq-chip { background: var(--bg-tint); border: 1px solid var(--border); color: var(--ink-soft); font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 8px; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); margin-top: 26px; }
+table.cmp { width: 100%; border-collapse: collapse; min-width: 760px; font-size: 14.5px; background: #fff; }
+table.cmp th { background: var(--bg-tint); text-align: left; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); padding: 14px 16px; border-bottom: 1px solid var(--border); }
+table.cmp td { padding: 16px; vertical-align: top; border-bottom: 1px solid var(--border-soft); color: var(--ink-soft); line-height: 1.55; }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp td strong { color: var(--ink); }
+table.cmp td .rid { display: block; margin-top: 6px; font-size: 11.5px; color: #6b7280; }
+
+/* Feature cards */
+.cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-top: 26px; }
+.card { background: #fff; padding: 28px; }
+.card h3 { font-size: 21px; font-weight: 800; margin: 8px 0 14px; letter-spacing: -0.015em; }
+.card p { font-size: 14.5px; margin: 0 0 10px; line-height: 1.58; }
+.card p:last-of-type { margin-bottom: 0; }
+.card .k { color: var(--ink); font-weight: 700; }
+
+/* Steps + digest */
+.run-layout { display: grid; grid-template-columns: 1.05fr .95fr; gap: 32px; margin-top: 28px; align-items: start; }
+.steps-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 14px; }
+.steps-list li { display: flex; gap: 16px; background: var(--bg-tint); border: 1px solid var(--border-soft); border-radius: 10px; padding: 16px 18px; }
+.step-num { flex-shrink: 0; width: 30px; height: 30px; border-radius: 8px; background: var(--primary); color: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+.steps-list .st { font-weight: 800; color: var(--ink); font-size: 15.5px; display: block; margin-bottom: 3px; }
+.steps-list .sd { font-size: 14px; color: var(--ink-soft); line-height: 1.5; }
+
+.digest-card { background: var(--navy); color: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 16px 34px -16px rgba(15,37,71,.35); }
+.digest-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #93c5fd; letter-spacing: .05em; margin-bottom: 14px; }
+.digest-status { font-size: 18px; font-weight: 800; line-height: 1.35; margin-bottom: 12px; }
+.digest-text { font-size: 14px; color: #dbeafe; line-height: 1.6; margin-bottom: 16px; }
+.digest-code { white-space: pre-wrap; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.13); border-radius: 8px; padding: 12px 14px; font-size: 12px; line-height: 1.65; color: #e2e8f0; overflow-x: auto; }
+.digest-foot { margin-top: 14px; font-size: 12.5px; color: #6ee7b7; font-weight: 600; line-height: 1.5; }
+.resume-panel { margin-top: 14px; border: 1px solid rgba(110,231,183,.32); background: rgba(110,231,183,.07); border-radius: 10px; padding: 14px 15px; }
+.arch-figure { margin: 24px 0 0; border: 1px solid var(--border); border-radius: 16px; background: #fff; padding: 18px; box-shadow: 0 18px 45px -28px rgba(15,37,71,.28); }
+.arch-figure a { display: block; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-soft); }
+.arch-figure a:hover { text-decoration: none; }
+.arch-figure img { width: 100%; }
+.arch-figure figcaption { margin-top: 14px; font-size: 14px; color: var(--muted); display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.arch-figure figcaption a { color: var(--primary); font-weight: 700; }
+.resume-title { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #6ee7b7; margin-bottom: 11px; }
+.resume-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.resume-step { font-size: 12px; line-height: 1.48; color: #dbeafe; }
+.resume-step strong { display: block; color: #fff; font-size: 13px; margin-bottom: 4px; }
+@media (max-width: 560px) { .resume-steps { grid-template-columns: 1fr; } }
+
+/* Trade-offs */
+.validation-callout { background: #f0fdf4; border: 1px solid #bbf7d0; border-left: 5px solid #16a34a; border-radius: 10px; padding: 20px 24px; margin-top: 22px; }
+.validation-callout h3 { margin: 0 0 8px; font-size: 16px; color: #14532d; }
+.validation-callout p { margin: 0; font-size: 14.5px; color: #1f3d2b; }
+.trade-list { margin-top: 24px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.trade-item { border: 1px solid var(--border); border-radius: 10px; padding: 20px 22px; background: #fff; }
+.trade-item h3 { margin: 0 0 8px; font-size: 16.5px; font-weight: 800; color: var(--ink); }
+.trade-item p { margin: 0; font-size: 14.5px; line-height: 1.58; }
+
+/* FAQ */
+details.faq { border-bottom: 1px solid var(--border); padding: 18px 0; }
+details.faq summary { cursor: pointer; font-weight: 700; font-size: 17px; color: var(--ink); list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+details.faq summary::-webkit-details-marker { display: none; }
+details.faq summary::after { content: "+"; font-size: 22px; font-weight: 500; color: var(--primary); flex-shrink: 0; }
+details.faq[open] summary::after { content: "–"; }
+details.faq .ans { padding: 12px 36px 4px 0; font-size: 15.5px; color: var(--ink-soft); }
+details.faq .ans p { margin: 0 0 10px; }
+
+/* Bottom CTA + footer */
+.bottom-cta { margin: 72px auto 0; max-width: 1040px; padding: 0 24px; }
+.bottom-cta-inner { background: linear-gradient(135deg, #0f2547, #1e3a8a); border-radius: 20px; padding: 44px 44px 40px; color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 32px; flex-wrap: wrap; }
+.bottom-cta-inner h2 { margin: 0 0 10px; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.bottom-cta-inner p { margin: 0; color: #dbeafe; font-size: 16px; max-width: 540px; }
+.bottom-cta-inner > div:first-child { flex: 1 1 0; min-width: 0; }
+.bottom-cta-btns { display: flex; flex-direction: column; gap: 10px; flex: 0 0 250px; }
+.bottom-cta-btns .btn-outline { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
+.bottom-cta-btns .btn-outline:hover { border-color: #fff; background: rgba(255,255,255,.06); }
+
+footer { margin-top: 56px; border-top: 1px solid var(--border); background: var(--bg-tint); padding: 32px 24px; font-size: 13.5px; color: var(--muted); }
+.footer-inner { max-width: 1040px; margin: 0 auto; display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.footer-links { display: flex; gap: 20px; flex-wrap: wrap; }
+
+@media (max-width: 980px) {
+  .nav { display: none; }
+  .hero { padding: 44px 20px 48px; }
+  .hero-inner { grid-template-columns: 1fr; gap: 36px; }
+  .qa-grid { grid-template-columns: 1fr; }
+  .run-layout { grid-template-columns: 1fr; }
+  .trade-list { grid-template-columns: 1fr; }
+  .cards { grid-template-columns: 1fr; }
+  .hero-card-btns { grid-template-columns: 1fr 1fr 1fr; }
+  .bottom-cta-inner { padding: 32px 28px; }
+  .bottom-cta-btns { width: 100%; }
+}
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .topbar-inner { padding: 0 16px; min-height: 62px; }
+  .brand-ver { display: none; }
+  .hero { padding: 32px 16px 36px; }
+  .hero-actions .btn { width: 100%; }
+  .hero-card { padding: 14px; border-radius: 16px; }
+  .hero-card-head { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .hero-card-btns { grid-template-columns: 1fr; }
+  section.block { padding: 48px 16px 12px; }
+  h2.sec-title { padding-left: 14px; border-left-width: 4px; }
+  .prompt-box { padding: 20px 18px; }
+  .prompt-code { font-size: 13px; }
+  .card { padding: 22px 20px; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark">X</span>
+      <span>EGAW</span>
+      <span class="brand-ver">v1.5</span>
+    </a>
+    <nav class="nav" aria-label="Page sections">
+      <a href="#quick-answer">Which file</a>
+      <a href="#memory-repair">Lessons &amp; fixes</a>
+      <a href="#governs">What it governs</a>
+      <a href="#how-it-works">How a run works</a>
+      <a href="#trade-offs">Trade-offs</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-primary btn-sm" href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/governed-excel-agent-setup.md">Open M365 setup</a>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-inner">
+      <div>
+        <div class="eyebrow">Free · MIT open source · Microsoft 365 Copilot agent mode</div>
+        <h1>Long agentic workflows<br><span>under human control.</span></h1>
+        <p class="hero-lead">Built for long, multi-batch runs in Excel where work must resume cleanly and stop at the right gates. EGAW turns a blank workbook into a governed workflow: state lives in named tables, each batch gets a bounded ContextPack, new chats resume from the workbook record, and decision triggers halt for a person — built from <strong>one Markdown file</strong>. The final Handoff requests human acceptance.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/governed-excel-agent-setup.md">Open M365 setup file</a>
+          <a class="btn btn-dark" href="https://github.com/jonchanzw/excel-governed-agent-workflows">View on GitHub</a>
+          <a class="btn btn-outline" href="https://github.com/jonchanzw/excel-governed-agent-workflows/archive/refs/tags/v1.5.zip">Download v1.5 ZIP</a>
+        </div>
+        <p class="hero-micro">On the GitHub page, click the down-arrow download icon in the file toolbar to save governed-excel-agent-setup.md and attach it · ZIP (right) bundles both setups, full guide, templates and worked examples</p>
+        <p class="small-note" style="margin-top:10px;">Validation boundary: v1.5 passed static documentation and schema checks only; live Excel runtime testing has not been performed. Non-M365 platforms are untested.</p>
+        <details class="mobile-jump"><summary>Jump to a section</summary><div class="mobile-jump-links"><a href="#quick-answer">Which file</a><a href="#memory-repair">Lessons &amp; fixes</a><a href="#governs">What it governs</a><a href="#how-it-works">How a run works</a><a href="#trade-offs">Trade-offs &amp; validation</a><a href="#faq">FAQ</a></div></details>
+      </div>
+
+      <div class="hero-card">
+        <div class="hero-card-head">
+          <span class="hero-card-tag">State lives in the workbook</span>
+          <span class="hero-card-title">Not in a chat window that forgets</span>
+        </div>
+        <img src="images/state-preview.png" alt="Illustrative v1.5 Excel workbook layout showing RunControl, Tracker statuses, a SOURCE_UNREACHABLE escalation and a Digest checkpoint" width="1360" height="1372">
+        <p class="hero-card-caption">Illustrative v1.5 layout rendered from the shipped table schemas using the repo’s reconciliation scenario. It shows structure, not a live Copilot session capture.</p>
+        <div class="hero-card-btns">
+          <a class="btn btn-primary" href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/governed-excel-agent-setup.md">M365 setup<small>Attach to Copilot</small></a>
+          <a class="btn btn-dark" href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/governed-excel-agent-setup-neutral.md">Neutral setup<small>Manual fallbacks</small></a>
+          <a class="btn btn-outline" href="https://github.com/jonchanzw/excel-governed-agent-workflows/releases/tag/v1.5">Release notes<small>v1.5 highlights</small></a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK ANSWER -->
+  <section class="block" id="quick-answer">
+    <h2 class="sec-title">Quick answer: which file do you need?</h2>
+    <p class="lead">Most people need <strong>one file</strong>. You do not assemble worksheets, write named ranges or paste governance rules by hand — the setup prompt builds the workbook and presents one consolidated plan for your review first.</p>
+
+    <div class="qa-grid">
+      <div class="qa-card featured">
+        <span class="qa-badge">Start here · Most common</span>
+        <h3>Microsoft 365 Copilot</h3>
+        <p><strong>What it does:</strong> Attaches to Copilot agent mode (“Edit with Copilot”) and builds the five core worksheets, named state tables, governance blocks and your starting playbook.</p>
+        <p><strong>When to use it:</strong> You have a Microsoft 365 Copilot licence, agent mode enabled, and your workbook is on OneDrive or SharePoint.</p>
+        <div class="spacer"></div>
+        <a class="qa-link" href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/governed-excel-agent-setup.md">Open <span class="mono">governed-excel-agent-setup.md</span> →</a>
+      </div>
+
+      <div class="qa-card">
+        <span class="qa-badge">Existing workbooks</span>
+        <h3>Add into a workbook you already use</h3>
+        <p><strong>What it does:</strong> Inventories your tabs first and adopts the framework alongside them. User tabs are never renamed or restructured; conflicts are asked, not guessed.</p>
+        <p><strong>Or just add memory:</strong> Attach the standalone governed-memory module to an existing framework workbook to add the unified <span class="mono">Memory</span> table.</p>
+        <div class="spacer"></div>
+        <a class="qa-link" href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/docs/governed-memory.md">Standalone memory module →</a><br>
+        <a class="qa-link" href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/governed-excel-agent-setup.md">Open main setup file →</a>
+      </div>
+
+      <div class="qa-card">
+        <span class="qa-badge">Non-M365 platforms</span>
+        <h3>Platform-neutral setup</h3>
+        <p><strong>What it does:</strong> Ships the same protocol, runtime and playbook rules with manual fallbacks throughout where Copilot formulas or agent-mode writes are unavailable.</p>
+        <p><strong>The catch:</strong> Non-M365 platforms are <strong>untested</strong>. Treat it as a starting point to verify, not a verified path.</p>
+        <div class="spacer"></div>
+        <a class="qa-link" href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/governed-excel-agent-setup-neutral.md">Open neutral setup file →</a>
+      </div>
+    </div>
+
+    <div class="prompt-box">
+      <div class="prompt-label">The one setup prompt</div>
+      <div class="prompt-code">Run the setup in the attached file. My objective: [the outcome you need, one sentence].</div>
+      <div class="prompt-mods">Optional phrases you can add upfront: <code>existing workbook</code> to preserve your tabs · <code>enable memory</code> for governed memory. If you say nothing about memory, setup asks once — <strong>Yes or No, default No</strong> — and never asks again mid-run.</div>
+    </div>
+
+    <div class="prereq-strip" aria-label="Prerequisites">
+      <span class="prereq-chip">M365 Copilot licence with agent mode</span>
+      <span class="prereq-chip">Workbook saved on OneDrive or SharePoint</span>
+      <span class="prereq-chip">Tenant admin hasn’t disabled agent mode</span>
+      <span class="prereq-chip">EGAW adds no external server or service</span>
+    </div>
+  </section>
+
+  <!-- LESSONS, DECISIONS AND ERROR RESPONSE -->
+  <section class="block" id="memory-repair">
+    <h2 class="sec-title">Lessons, decisions and model-change errors</h2>
+    <p class="lead">Optional governed memory is <strong>off by default</strong>. It preserves why a rule changed and why an authorised fix was made, so the reasoning survives the chat. It is <strong>not a guarantee of self-improvement</strong>, and EGAW does <strong>not</strong> monitor model versions or detect a model upgrade by itself. The validation and repair rules still apply with memory switched off.</p>
+
+    <div class="cards">
+      <div class="card">
+        <span class="eyebrow">LESSON · Layer 3 changes only</span>
+        <h3>When the playbook itself changes</h3>
+        <p><span class="k">Written when:</span> The agent actually hardens, repairs or removes a Layer 3 validation layer under <span class="mono">RUN-5 P4</span>. Routine execution failures do not create Lessons.</p>
+        <p><span class="k">What it records:</span> The gap, rationale, expected effect, observed effect (including regressions and misses) and validation conditions.</p>
+        <p><span class="k">Later use:</span> Phase transitions or explicit review. Lessons are never included in batch ContextPack recall.</p>
+      </div>
+      <div class="card">
+        <span class="eyebrow">THRESHOLD · FIX · INTERPRETATION</span>
+        <h3>Authorised decisions and non-obvious fixes</h3>
+        <p><span class="k">Written when:</span> Only after the decision or fix has authority in current <span class="mono">PLAY</span> or from a human through <span class="mono">RUN-7</span>. Each record requires <span class="mono">EvidenceRef</span>; unapproved fixes are never recorded.</p>
+        <p><span class="k">Limits:</span> At most three decision records per batch at checkpoints. Routine work, bounded Agent choice and predefined fallback selections create none.</p>
+        <p><span class="k">Later use:</span> Exact-keyword recall from <span class="mono">Memory</span> and <span class="mono">ColdMemory</span>. Current PLAY always wins; conflicting recall escalates.</p>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="cmp">
+        <thead><tr><th>Failure signal</th><th>First response</th><th>Memory role, if enabled</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Malformed output</strong><br><span class="rid">Fails schema or allowed-value checks</span></td><td>Failed rows and error codes return as a mini-batch for self-correction. <span class="mono">Attempts</span> tracks the retry budget; <span class="mono">Attempts ≥ 2</span> follows RUN-7.</td><td>Nothing by itself. Routine execution errors are not Memory entries.</td></tr>
+          <tr><td><strong>Plausible but wrong content</strong><br><span class="rid">Passes format checks</span></td><td>A separate verification pass compares outputs against source and re-does flagged rows only (<span class="mono">RUN-5 P7</span>). Format checks alone cannot prove correctness.</td><td>Nothing by itself unless a Layer 3 edit or authorised non-obvious fix actually results.</td></tr>
+          <tr><td><strong>Validation layer structurally broken</strong><br><span class="rid">Source column, formula or range</span></td><td>One repair cycle: diagnose, reconfigure for the same named risk and <span class="mono">DoneDefinition</span>, then re-prove on the current batch before advancing. A second failure escalates (<span class="mono">RUN-5 P4</span>).</td><td>A <span class="mono">LESSON</span> for the actual Layer 3 repair or hardening edit, with expected versus observed effect and validation conditions.</td></tr>
+          <tr><td><strong>Novel method, semantic change or weaker check</strong><br><span class="rid">Outside current authority</span></td><td>Escalates as a decision-class issue (<span class="mono">RUN-7</span>). A human decides. Checks are never loosened to make errors disappear.</td><td>A decision record only after the authority path completes, with <span class="mono">EvidenceRef</span>. No authority, no entry.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small-note" style="margin-top:12px;">In plain terms: EGAW can retry malformed work, verify plausible work separately, repair a broken check once and remember authorised fixes. It cannot promise that a model update will never cause errors, or that every error can be self-fixed without a person. The governed-memory module itself says value comes from disciplined records later used by a human or future harness, not from an automatic optimizer loop.</p>
+  </section>
+
+  <!-- WHAT IT GOVERNS -->
+  <section class="block" id="governs">
+    <h2 class="sec-title">What EGAW actually governs</h2>
+    <p class="lead">Judge an agent framework by what it refuses to do. These are the boundaries written into every setup, ordered by how often a run hits them.</p>
+
+    <div class="table-wrap">
+      <table class="cmp">
+        <thead>
+          <tr>
+            <th>Part of the job</th>
+            <th>What the workbook holds</th>
+            <th>What the agent gets or returns</th>
+            <th>Where it has to stop</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Starting the run</strong></td>
+            <td>A one-sentence goal contract (<span class="mono">DoneDefinition</span>) you confirm</td>
+            <td>One consolidated plan: outcome, data mapping, layout, draft playbook</td>
+            <td>Before building or calculating — and the agent can never edit its own DoneDefinition<span class="rid">RUN-3</span></td>
+          </tr>
+          <tr>
+            <td><strong>Context per batch</strong></td>
+            <td><span class="mono">ContextPack</span>: one quoted rule section + this batch’s Ready rows + output schema + latest Digest</td>
+            <td>Only the bounded slice for the current batch</td>
+            <td>Rule content comes only through ContextPack; never whole worksheets or direct Governance/Playbook reads<span class="rid">RUN-1, RUN-5 P1</span></td>
+          </tr>
+          <tr>
+            <td><strong>Saving work safely</strong></td>
+            <td><span class="mono">Output</span> rows and fixed-vocabulary <span class="mono">Tracker</span> statuses</td>
+            <td>Writes all Output rows <strong>first</strong>, then flips Tracker statuses</td>
+            <td>Any interruption is a checkpoint — recovery uses workbook state, not chat memory<span class="rid">RUN-4, RUN-6</span></td>
+          </tr>
+          <tr>
+            <td><strong>Context limits</strong></td>
+            <td>Batch sizes sized at runtime from token estimate and observed load</td>
+            <td>Small batches that finish, with duration, failure mode and next batch size recorded in the Digest</td>
+            <td>Truncation must state what was cut; sizes never hard-coded<span class="rid">RUN-5 P8</span></td>
+          </tr>
+          <tr>
+            <td><strong>Retries and brakes</strong></td>
+            <td>Attempt counts, error codes and execution-class vs decision-class triggers</td>
+            <td>Mechanical breaks retry as mini-batches; B/C marks execution-class items Escalated and continues</td>
+            <td>A halts and waits. Full halt on decision triggers, &gt;20% of the items in a batch are marked Escalated or the same ErrorCode three times in a run<span class="rid">PROTO-4, RUN-7</span></td>
+          </tr>
+          <tr>
+            <td><strong>Closing a phase</strong></td>
+            <td>A <span class="mono">Handoff</span> record with exception counts and open items</td>
+            <td>Final Handoff with one consolidated exception register and rollback paths</td>
+            <td>Human clears or rolls back open items before acceptance — agent never self-declares success<span class="rid">RUN-8</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="small-note" style="margin-top:12px;">Looking for rule IDs? Stable IDs (<span class="mono">PROTO-n</span>, <span class="mono">RUN-n</span>, <span class="mono">PLAY-x</span>) are kept deliberately in the <a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/docs/governed-workflows-guide.md">full guide</a> so playbooks and prompts reference rules exactly, never by paraphrase.</p>
+  </section>
+
+  <!-- CAPABILITY CARDS -->
+  <section class="block" id="capabilities">
+    <h2 class="sec-title">Six building blocks, one workbook</h2>
+    <p class="lead">Five core worksheets (<span class="mono">Governance</span>, <span class="mono">Playbook</span>, <span class="mono">State</span>, <span class="mono">ContextPack</span>, <span class="mono">Output</span>) are the human navigation. Workbook-level named tables are the agent’s addresses.</p>
+
+    <div class="cards">
+      <div class="card">
+        <span class="eyebrow">Architecture</span>
+        <h3>State as memory</h3>
+        <p><span class="k">What it does:</span> Stores progress, instructions and checkpoints in named workbook tables so chat history is disposable. A phase boundary starts a new session with only the Handoff and a fresh ContextPack.</p>
+        <p><span class="k">Trade-off:</span> New sessions depend on disciplined checkpoint formats — which is why those formats are fixed and machine-readable.</p>
+        <p class="small-note"><a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/templates/digest-entry.md">Digest template</a> · <a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/templates/handoff-record.md">Handoff template</a></p>
+      </div>
+
+      <div class="card">
+        <span class="eyebrow">Autonomy</span>
+        <h3>Hands-free, with identical brakes</h3>
+        <p><span class="k">What it does:</span> One automation engine across three profiles. A – Guided approves every batch; B – Rolling (default) posts short digest updates and parks problem items; C – Hands-off reports once at phase end.</p>
+        <p><span class="k">Trade-off:</span> B and C require at least one goal-traced validation layer. Without one, the run drops to Guided behaviour regardless of what you picked.</p>
+        <p class="small-note"><a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/docs/governed-workflows-guide.md#proto-3-autonomy-profiles-users-choice-at-run-start">PROTO-3 rules</a></p>
+      </div>
+
+      <div class="card">
+        <span class="eyebrow">v1.5 · Method authority</span>
+        <h3>Knows which methods it may choose</h3>
+        <p><span class="k">What it does:</span> Playbook sections label <strong>Required controls</strong>, bounded <strong>Agent choice</strong> and evidence-gated <strong>Default-method</strong> fallbacks. Unlabelled instructions grant no extra discretion.</p>
+        <p><span class="k">Trade-off:</span> Novel methods and semantic changes still escalate to you — less improvisation, one more review touch when the method breaks.</p>
+        <p class="small-note"><a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/CHANGELOG.md">v1.5 changelog</a></p>
+      </div>
+
+      <div class="card">
+        <span class="eyebrow">v1.5 · Optional memory · Off by default</span>
+        <h3>Governed memory that never freelances</h3>
+        <p><span class="k">What it does:</span> One unified <span class="mono">Memory</span> table holds LESSON, THRESHOLD, FIX and INTERPRETATION records. Recall is exact-keyword and recency-sorted over decision types only — lessons are never recalled mid-run. Caps archive overflow to <span class="mono">ColdMemory</span>.</p>
+        <p><span class="k">Trade-off:</span> Deliberately no embeddings or semantic search, and memory-enabled final Handoffs add a decision register for your audit.</p>
+        <p class="small-note"><a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/docs/governed-memory.md">Read the memory module</a></p>
+      </div>
+
+      <div class="card">
+        <span class="eyebrow">Data honesty</span>
+        <h3>No phantom data</h3>
+        <p><span class="k">What it does:</span> Attached files are staged into <span class="mono">Staging</span> on first access before chat links expire. Expired files (<span class="mono">FILE_EXPIRED</span>) and unreachable sources (<span class="mono">SOURCE_UNREACHABLE</span>) escalate. Blank external-model PivotTable or Data Model reads trigger a source-access ladder.</p>
+        <p><span class="k">Trade-off:</span> It never treats a blank read as “zero” — so it stops more often instead of fabricating a clean-looking answer.</p>
+        <p class="small-note"><a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/docs/governed-workflows-guide.md">RUN-5 P9/P10/P12</a></p>
+      </div>
+
+      <div class="card">
+        <span class="eyebrow">Portability</span>
+        <h3>Final state you can take with you</h3>
+        <p><span class="k">What it does:</span> Request <span class="mono">StateExport</span> for a values-only export (Markdown by default, CSV on request) containing the state manifest, final Handoff and Memory when enabled — linked by stable IDs.</p>
+        <p><span class="k">Trade-off:</span> Values only, with no promise of a typed-schema contract for external software. It is an audit snapshot, not an API.</p>
+        <p class="small-note"><a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/templates/handoff-record.md">Final Handoff format</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW A RUN WORKS -->
+  <section class="block" id="how-it-works">
+    <h2 class="sec-title">How a run works — and where it stops</h2>
+    <p class="lead">You supervise from short summaries, not by scrolling a 200-turn chat. Here is the loop on a three-way reconciliation run with 214 account pairs.</p>
+
+    <div class="run-layout">
+      <ol class="steps-list">
+        <li><span class="step-num">1</span><div><span class="st">Attach one file in a blank workbook</span><span class="sd">Open Copilot agent mode on OneDrive/SharePoint, attach the setup file and state your objective in one sentence.</span></div></li>
+        <li><span class="step-num">2</span><div><span class="st">Review one consolidated plan</span><span class="sd">Confirm the DoneDefinition, data mapping, worksheet/table layout and draft starting playbook in a single review.</span></div></li>
+        <li><span class="step-num">3</span><div><span class="st">Pick a profile and say “start the run”</span><span class="sd">Guided, Rolling or Hands-off — in plain language. Within Excel, the loop runs per profile: read, execute, write outputs, flip statuses, checkpoint. Across chat sessions, a person resumes from saved state.</span></div></li>
+        <li><span class="step-num">4</span><div><span class="st">Get a short Digest — or a real brake</span><span class="sd">Routine batches post a compact STATUS line. A lost goal-critical source or ambiguous rule stops the run for a human decision instead of a guess.</span></div></li>
+        <li><span class="step-num">5</span><div><span class="st">Resume from state, even in a new chat</span><span class="sd">Reply “fixed” or open a fresh session — RunControl, Tracker and the latest Digest carry the run, not the conversation. An optional three-line ResumeNote helps orientation but is never required.</span></div></li>
+        <li><span class="step-num">6</span><div><span class="st">Accept or roll back at the finish</span><span class="sd">The final Handoff lists open exceptions with rollback paths. You clear or roll back each one before accepting, and can request StateExport.</span></div></li>
+      </ol>
+
+      <div class="digest-card">
+        <div class="digest-head"><span>WORKED SCENARIO · MID-RUN BRAKE</span><span>BATCH 4</span></div>
+        <div class="digest-status">Subledger stopped refreshing. Batch 4 halts — batches 5–9 wait.</div>
+        <div class="digest-text">Every row in batch 4 returns <span class="mono">SOURCE_UNREACHABLE</span> (the source file moved). Per RUN-7 that is systemic, so the agent does not burn retries.</div>
+        <div class="digest-code mono" style="max-height: 380px; overflow-y: auto;">STATUS: Batch 4 of 9 | 35% complete (75 of 214) | 25 flagged | decisions: 1
+RUN-20261016-01 | CKPT-011 | CheckpointType=BATCH | 2 | 4
+75 | 0 | 139 | 25
+Exceptions: {ICP-0101:SOURCE_UNREACHABLE, ICP-0102:SOURCE_UNREACHABLE, ICP-0103:SOURCE_UNREACHABLE, ICP-0104:SOURCE_UNREACHABLE, ICP-0105:SOURCE_UNREACHABLE, ICP-0106:SOURCE_UNREACHABLE, ICP-0107:SOURCE_UNREACHABLE, ICP-0108:SOURCE_UNREACHABLE, ICP-0109:SOURCE_UNREACHABLE, ICP-0110:SOURCE_UNREACHABLE, ICP-0111:SOURCE_UNREACHABLE, ICP-0112:SOURCE_UNREACHABLE, ICP-0113:SOURCE_UNREACHABLE, ICP-0114:SOURCE_UNREACHABLE, ICP-0115:SOURCE_UNREACHABLE, ICP-0116:SOURCE_UNREACHABLE, ICP-0117:SOURCE_UNREACHABLE, ICP-0118:SOURCE_UNREACHABLE, ICP-0119:SOURCE_UNREACHABLE, ICP-0120:SOURCE_UNREACHABLE, ICP-0121:SOURCE_UNREACHABLE, ICP-0122:SOURCE_UNREACHABLE, ICP-0123:SOURCE_UNREACHABLE, ICP-0124:SOURCE_UNREACHABLE, ICP-0125:SOURCE_UNREACHABLE}
+DecisionRequired: Subledger source unreachable; re-point Power Query or restore source, then resume batch 4 | DEC-104
+4m10s | SOURCE_UNREACHABLE | 25
+PLAY-2 | 4 | 2026-10-16T09:40Z
+IN FLIGHT: Batch 4 | PAUSED: Subledger source unreachable | NEXT: Re-point Power Query and resume batch 4</div>
+        <div class="digest-foot">Why it matters: the user fixes a folder path from their phone and replies “fixed”. Batches 1–3 were already written before their statuses flipped — none of that work is redone.</div>
+        <div class="resume-panel">
+          <div class="resume-title">Resume · after a person fixes the source</div>
+          <div class="resume-steps">
+            <div class="resume-step"><strong>1. Human resolves source</strong>Power Query is re-pointed or the file restored. A person resolves the item out of Escalated (to In Progress or Done) under RUN-4.</div>
+            <div class="resume-step"><strong>2. Resume at batch 4</strong>RunControl, Tracker and the latest Digest drive recovery. Neither chat history nor the optional ResumeNote is required.</div>
+            <div class="resume-step"><strong>3. Prior work stays put</strong>Batches 1–3 (75 rows) remain in Output. The run resumes at batch 4, not from row 1.</div>
+          </div>
+        </div>
+        <p style="font-size:12px;color:#93c5fd;margin:12px 0 0;">Adapted from the repo’s illustrative reconciliation scenario, formatted for v1.5.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE CHART -->
+  <section class="block" id="architecture">
+    <h2 class="sec-title">The whole workflow in one chart</h2>
+    <p class="lead"><strong>How the loop runs:</strong> each batch reads a bounded ContextPack, executes the quoted PLAY section, writes all Output rows before Tracker statuses flip, appends a Digest, then decides per item (PROTO-2, RUN-6). B/C loop autonomously only with goal-traced Layer 3 validation and identical brakes; decision triggers halt every profile for a person, while execution triggers under B/C mark the item Escalated and continue. Only a human resolves items out of Escalated (RUN-4); recovery reads workbook state, not chat history (RUN-6).</p>
+    <p class="small-note">Lower panels on the chart show recovery and memory rules as separate reference flows, not extra steps after handoff. <a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/main/docs/images/architecture.png"><strong>Open full size</strong></a> to read the PROTO map, recovery and memory boundaries comfortably.</p>
+    <figure class="arch-figure">
+      <a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/main/docs/images/architecture.png" aria-label="Open the architecture chart at full size on GitHub">
+        <img src="images/architecture.png" alt="Architecture chart mapping PROTO-1 to PROTO-9 to a closed batch loop, decision diamond, three handoff branches, recovery flows and memory prompt-refinement boundaries" loading="lazy">
+      </a>
+      <figcaption><span>v1.5 architecture: closed PROTO loop and handoffs, with recovery and memory boundaries shown as separate reference flows.</span><a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/main/docs/images/architecture.png">Open full size on GitHub →</a></figcaption>
+    </figure>
+  </section>
+
+  <!-- TRADE-OFFS -->
+  <section class="block" id="trade-offs">
+    <h2 class="sec-title">Trade-offs and hard limits — stated plainly</h2>
+    <p class="lead">Governance is not a free lunch. It costs review round trips and adds stopping points. If you want an agent that never asks questions, this framework will frustrate you on purpose.</p>
+
+    <div class="validation-callout">
+      <h3>Validation status of v1.5 (as published)</h3>
+      <p>v1.5 passed static documentation-integrity checks, setup embed checks, schema checks, file checksum comparisons and visual diagram inspection. <strong>These checks do not constitute live Excel runtime testing.</strong> Non-M365 platforms are untested. Inspect the files and verify in your own tenant before relying on them for live close or reporting work.</p>
+    </div>
+
+    <div class="trade-list">
+      <div class="trade-item">
+        <h3>One review gate before build</h3>
+        <p><strong>The trade-off:</strong> You review and confirm a consolidated plan before setup runs. It adds a round trip at the start and catches wrong objectives before they are baked into named tables.</p>
+      </div>
+      <div class="trade-item">
+        <h3>Format checks don’t catch plausible errors</h3>
+        <p><strong>The trade-off:</strong> Strict columns and allowed values catch malformed rows, not a wrong-but-well-formed judgement. Judgement-heavy steps need a separate verification pass (P7) — never the same prompt reviewing itself.</p>
+      </div>
+      <div class="trade-item">
+        <h3>Sources use an authorised path</h3>
+        <p><strong>Source policy:</strong> External data must arrive through an explicitly authorised and tested path, such as Power Query, a scheduled flow, a database connector or a staged extract. The agent must not assume direct external-source access. PivotTables connected to external models, PowerPivot/Data Model and connection-only Power Queries are not agent-readable; extracting them is staged work, not a live read.</p>
+      </div>
+      <div class="trade-item">
+        <h3>Copilot caps and tenant limits still apply</h3>
+        <p><strong>The trade-off:</strong> Agent runs have action and time caps, and licence or metering limits vary by tenant. Long batches checkpoint mid-way and resume rather than finishing in one magic pass.</p>
+      </div>
+      <div class="trade-item">
+        <h3>Writing rules down freezes them</h3>
+        <p><strong>The trade-off:</strong> A playbook encodes how you reconcile <em>today</em>. If your process changes every month, you must update the PLAY section — otherwise the agent keeps applying last month’s method consistently.</p>
+      </div>
+      <div class="trade-item">
+        <h3>What EGAW is not built for</h3>
+        <p><strong>The boundary:</strong> It is a governance layer for Excel workflows, not an add-in, not a data connector, and not a presentation or slide builder. It also adds no external server or service of its own.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- IF YOU NEED X GO TO Y -->
+  <section class="block" id="routing">
+    <h2 class="sec-title">If you need X, go to Y</h2>
+    <p class="lead">Different jobs belong in different files. This is the quickest way to the right one in the repository.</p>
+
+    <div class="table-wrap">
+      <table class="cmp">
+        <thead><tr><th>If you need</th><th>Go to</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td><strong>To build a new governed workbook in M365</strong></td><td><a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/governed-excel-agent-setup.md">governed-excel-agent-setup.md</a></td><td>The single headline attachment: setup prompt + full guide + optional memory module.</td></tr>
+          <tr><td><strong>To adopt memory into an existing framework workbook</strong></td><td><a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/docs/governed-memory.md">docs/governed-memory.md</a></td><td>Standalone add-on module, including v1.4 SIM Lessons migration rules.</td></tr>
+          <tr><td><strong>To read every rule without attaching anything</strong></td><td><a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/docs/governed-workflows-guide.md">docs/governed-workflows-guide.md</a></td><td>The canonical guide text, embedded verbatim inside both setup files.</td></tr>
+          <tr><td><strong>To see what a full run looks like</strong></td><td><a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/examples/worked-example-reconciliation.md">examples/worked-example-reconciliation.md</a></td><td>End-to-end three-way reconciliation. Note: retained v1.3-era run records; physical tab names predate v1.5.</td></tr>
+          <tr><td><strong>Machine-readable checkpoint formats</strong></td><td><a href="https://github.com/jonchanzw/excel-governed-agent-workflows/tree/v1.5/templates">templates/</a></td><td>Tracker schema, ContextPack layout, Digest entry and Handoff record templates.</td></tr>
+          <tr><td><strong>To extend rules or contribute playbooks</strong></td><td><a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/CONTRIBUTING.md">CONTRIBUTING.md</a></td><td>Playbooks and prompt patterns are welcome; rule ID and schema changes open an issue first.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="block" id="faq">
+    <h2 class="sec-title">Frequently asked questions</h2>
+
+    <details class="faq" open>
+      <summary>Is EGAW an Excel add-in I have to install?</summary>
+      <div class="ans"><p>No. The setup attachment is plain Markdown, not an add-in, macro or installer. You attach it to Microsoft 365 Copilot agent mode in Excel, review the plan it proposes, and it builds the worksheets and named tables in your workbook. Because the setup file is Markdown, you can read every rule before you run it.</p></div>
+    </details>
+
+    <details class="faq">
+      <summary>Does my workbook data go to a third-party server?</summary>
+      <div class="ans"><p>EGAW adds no external server or service of its own. For Microsoft 365 runs, workbook processing uses Microsoft 365 Copilot, subject to normal Copilot processing and your tenant’s settings and policies.</p></div>
+    </details>
+
+    <details class="faq">
+      <summary>Can a new chat really pick up an interrupted run?</summary>
+      <div class="ans"><p>That is the design goal of state-as-memory: RunControl, Tracker and the latest Digest on <span class="mono">State</span> hold the authoritative run state, and each batch writes Output rows before flipping statuses. The three-line ResumeNote on halt is auxiliary only — recovery must work with the note absent. Note the validation boundary above: live Excel runtime recovery still needs testing in your environment.</p></div>
+    </details>
+
+    <details class="faq">
+      <summary>What changed in v1.5?</summary>
+      <div class="ans"><p>Five core worksheets instead of eight (state kept separate through workbook-level named tables), one optional unified <span class="mono">Memory</span> table for lessons and decision records (off by default), explicit Method authority labels in PLAY sections, StateExport, and the three-line ResumeNote. Full detail is in the <a href="https://github.com/jonchanzw/excel-governed-agent-workflows/releases/tag/v1.5">v1.5 release notes</a>.</p></div>
+    </details>
+
+    <details class="faq">
+      <summary>Is it free? What about commercial use?</summary>
+      <div class="ans"><p>Free under the MIT licence, for personal and commercial use. You still need your own Microsoft 365 Copilot licence to run the M365 agent-mode setup.</p></div>
+    </details>
+  </section>
+
+  <!-- BOTTOM CTA -->
+  <div class="bottom-cta">
+    <div class="bottom-cta-inner">
+      <div>
+        <h2>Attach one file. Run long agentic workflows in Excel.</h2>
+        <p>Open the M365 setup file to read every rule, then click the down-arrow download icon in GitHub's file toolbar to save the .md and attach it. Want both setups, guide, templates and examples bundled? The v1.5 ZIP is alongside.</p>
+      </div>
+      <div class="bottom-cta-btns">
+        <a class="btn btn-primary" href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/governed-excel-agent-setup.md">Open M365 setup file</a>
+        <a class="btn btn-outline" href="https://github.com/jonchanzw/excel-governed-agent-workflows/archive/refs/tags/v1.5.zip">Download v1.5 ZIP</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <div><strong>Excel Governed Agent Workflows (EGAW)</strong> · v1.5 · MIT licence · By <a href="https://github.com/jonchanzw">jonchanzw</a></div>
+    <div class="footer-links">
+      <a href="https://github.com/jonchanzw/excel-governed-agent-workflows">GitHub</a>
+      <a href="https://github.com/jonchanzw/excel-governed-agent-workflows/releases">Releases</a>
+      <a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/jonchanzw/excel-governed-agent-workflows/blob/v1.5/LICENSE">Licence</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
